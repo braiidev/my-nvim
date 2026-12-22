@@ -116,6 +116,11 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
       `nvim --headless +'lua print(maparg("<C-s>","i"), maparg("<C-h>","n"), maparg(",bc","n"), maparg(",wx","n"), maparg(",tc","n"), maparg("jk","i"))' +qa`
       → todos `ok`, exit 0; `,ff`/`,ld`/`,ga`/`,h`/`<F5>` comentados; zoom
       `2 ventanas/1 tab → 1/2 → 2/1`; bienvenida sigue pasando.
+      Ajuste 2026-12-22: `<Esc>` en terminal vuelve a modo normal
+      (`<C-\><C-n>`, no se manda al programa); `,tc` queda enfocado en la
+      terminal, `,tp/tj/tw` vuelven al buffer anterior. PASS:
+      `maparg("<Esc>","t")` = `<C-\><C-N>`; `,tc` → `bt=[terminal]`;
+      `,tp` → ventana actual = original, `bt=[]`, exit 0.
 - [ ] A1.3 `:KeymapHelp` generado desde `desc` (en PLAN figuraba como A1.2;
       se corre por la dependencia de `desc`).
 

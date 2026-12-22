@@ -69,13 +69,17 @@ local function archivo_actual()
   return archivo
 end
 
-local function abrir_terminal(cmd)
+local function abrir_terminal(cmd, volver)
+  local anterior = vim.api.nvim_get_current_win()
   vim.cmd('split')
   vim.cmd('resize 8')
   if cmd then
     vim.cmd('terminal ' .. cmd)
   else
     vim.cmd('terminal')
+  end
+  if volver and vim.api.nvim_win_is_valid(anterior) then
+    vim.cmd('wincmd p')
   end
 end
 
@@ -92,13 +96,13 @@ end, { desc = 'Terminal: cerrar' })
 map('n', '<leader>tp', function()
   local archivo = archivo_actual()
   if archivo then
-    abrir_terminal('python3 ' .. vim.fn.shellescape(archivo))
+    abrir_terminal('python3 ' .. vim.fn.shellescape(archivo), true)
   end
 end, { desc = 'Terminal: correr Python' })
 map('n', '<leader>tj', function()
   local archivo = archivo_actual()
   if archivo then
-    abrir_terminal('node ' .. vim.fn.shellescape(archivo))
+    abrir_terminal('node ' .. vim.fn.shellescape(archivo), true)
   end
 end, { desc = 'Terminal: correr Node' })
 map('n', '<leader>tw', function()
@@ -107,9 +111,13 @@ map('n', '<leader>tw', function()
     dir = vim.fn.getcwd()
   end
   abrir_terminal(
-    'python3 -m http.server 8080 --bind 127.0.0.1 --directory ' .. vim.fn.shellescape(dir)
+    'python3 -m http.server 8080 --bind 127.0.0.1 --directory ' .. vim.fn.shellescape(dir),
+    true
   )
 end, { desc = 'Terminal: servidor web localhost:8080' })
+
+-- En terminal, <Esc> sale a modo normal (no se manda al programa).
+map('t', '<Esc>', '<C-\\><C-n>', { desc = 'Terminal: salir a modo normal' })
 
 vim.api.nvim_create_autocmd('TermOpen', {
   callback = function()
