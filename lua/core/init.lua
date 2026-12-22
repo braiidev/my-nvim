@@ -19,7 +19,7 @@ opt.foldlevel = 0
 opt.autoindent = true
 opt.smartindent = true
 opt.indentkeys = "0{,0},0},0>,:;,!^F"
-opt.timeoutlen = 300
+opt.timeoutlen = 500
 
 vim.cmd.colorscheme("flatline")
 
