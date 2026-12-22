@@ -196,32 +196,47 @@ blink v2 si no se fija v1.
 
 ## Mapa de atajos v1 (aprobado 2026-12-22 — definición, aún sin código)
 
-Principios: una acción = un solo hogar; `,x` frecuente, `,fx` familias;
-sin doble-leader; todo mapa lleva `desc` (la ayuda `:keymaphelp` se genera
-desde ahí, sin lista fija que se desactualice). Comandos propios: inglés
-minúscula tipo vim (`:keymaphelp`). Números: absoluto + relativo.
+Principios: una acción = un solo hogar; familia por contexto (`b` buffer,
+`w` tab, `t` terminal, `l` LSP, `f` buscar, `g` git, `d` debug, `a` IA).
+Vocabulario CRUD en las familias de objetos: `c` crear, `x` cerrar, `X`
+forzar, `n` siguiente, `b` previo, `l` listar (`z` zoom es global de ventana:
+`,z`). Las
+familias de dominio (`f`, `l`, `g`) no fuerzan CRUD: el sufijo nombra la cosa
+(`lx` diagnósticos, `gb` blame). Sin doble-leader; todo mapa lleva `desc` (la
+ayuda `:KeymapHelp` se genera desde ahí, sin lista fija que se desactualice).
+Comandos propios: PascalCase en inglés (`:KeymapHelp`). Números: absoluto + relativo.
 Leader = **coma** (aplicado en la corrección de A0.1, 2026-12-22).
+Los singletons `,x` / `,z` operan sobre la ventana actual: es el contexto
+implícito; `,bx` / `,wx` / `,tx` cierran el objeto de cada familia.
 
 | Tecla | Acción |
 |---|---|
-| `<C-s>` (n/i) | Guardar (`:w`) — memoria del usuario, reemplaza al `,w` del borrador |
-| `<C-q>` | `:q` cerrar ventana — memoria del usuario, reemplaza al `,q` del borrador |
-| `,n` | Buffer nuevo |
-| `,e` | Explorador on/off |
-| `<F5>` | Recargar config |
-| `,h` | `:keymaphelp` |
-| `,ff/fg/fb/fh/fr/fl` | Buscar: archivos / texto / buffers / temas de ayuda / recientes / símbolos |
-| `,bn/bp/bd/bD` | Buffer siguiente / anterior / cerrar (sin cerrar ventana) / forzar |
-| `,S` / `,s` | Split vertical / horizontal (como sus splits de tmux, ver abajo) |
-| `,o` / `,c` | Cerrar demás ventanas / cerrar ventana |
-| `,T` | Nueva tab (nvim) |
+| `<C-s>` (n/i) | Guardar (`:w`) |
+| `<C-q>` | Salir de nvim (`:qa`) |
 | `<C-h/j/k/l>` | Moverse entre ventanas de nvim |
-| `,ld/li/lt/lD/lr/ln/la/lf` | LSP: definición / implementación / tipo / declaración / referencias / renombrar / code-action / formatear (único hogar del formato) |
-| `K`, `,x`, `[d`/`]d` | Hover / lista de diagnósticos / saltar diagnóstico (nativos se conservan) |
-| `,tt/tp/tn/tw/tk` | Terminal: split / correr Python / correr Node / servidor web / cerrar terminal |
-| `,gb/gd/ga/gn/gp` | Git (P2): blame / diff / stage hunk / hunk sig. / ant. |
-| `,d…` / `,a…` | Reservados: debug (M5) / IA (gate posterior al núcleo) |
+| `,s` / `,S` | Split horizontal / vertical (como tmux) |
+| `,x` | Cerrar ventana/pane (`:q`) |
+| `,z` | Zoom toggle de la ventana (maximiza y restaura) |
+| `,e` | Explorador on/off |
+| `,h` | `:KeymapHelp` |
+| `,j` / `,k` | Mover línea/bloque (normal/visual) |
 | `,m` | Preview Markdown (solo buffers `.md`) |
+| `<F5>` | Recargar config (recarga real de módulos Lua: pendiente) |
+| `,bc` / `,bx` / `,bX` | Buffer: crear / cerrar / forzar cierre |
+| `,bn` / `,bb` / `,bl` | Buffer: siguiente / anterior / listar |
+| `,wc` / `,wx` | Tab: crear / cerrar |
+| `,wn` / `,wb` / `,wl` | Tab: siguiente / anterior / listar |
+| `,tc` / `,tx` | Terminal: abrir / cerrar |
+| `,tp` / `,tj` / `,tw` | Terminal: correr Python / Node / servidor web `localhost:8080` |
+| `,tn` / `,tb` | Reservados: terminal siguiente / anterior |
+| `,ld/lD/li/lt` | LSP: definición / declaración / implementación / tipo |
+| `,lR/lr/la/lf/lx` | LSP: referencias / rename / code-action / formatear / diagnósticos |
+| `,ff/fg/fb/fh/fr/fl` | Buscar: archivos / texto / buffers / ayuda / recientes / símbolos |
+| `,g…` | Git: reservado, se define con gitsigns sin forzar CRUD |
+| `,d…` / `,a…` | Reservados: debug (M5) / IA (gate posterior al núcleo) |
+| `K`, `[d`/`]d` | Hover / saltar diagnóstico (nativos se conservan) |
+
+Resize de ventanas nvim: `<C-w>` nativo (`Alt+H/J/K/L` es de tmux).
 
 Trucos (veredicto): `jk` salir de insert SÍ (timeout corto); `kj` y `;;` NO;
 mover línea/bloque SÍ pero NO con Alt+jk (ver conflicto tmux abajo);
@@ -241,9 +256,9 @@ mover línea/bloque SÍ pero NO con Alt+jk (ver conflicto tmux abajo);
   y visual) con `,j` / `,k` (leader-coma; libres en el mapa v1 y sin conflicto
   con tmux, que usa la capa Alt). Descartadas: `<A-j/k>` (tmux), `J/K` pelados
   (unir líneas / hover), `<C-j/k>` (Ctrl-J ≈ Enter en terminal).
-- Ventanas (tabs de trabajo) ya las resuelve tmux globalmente, incluso con
-  nvim abierto: `Alt+b/n` anterior/siguiente, `Alt+c` nueva. En nvim mandan
-  los buffers (familia `,b…`); las tabs de nvim quedan secundarias.
+- Workspaces entre procesos: tmux (`Alt+b/n` ventana anterior/siguiente,
+  `Alt+c` nueva). Dentro de nvim mandan los buffers (`,b…`); las tabs propias
+  viven en `,w…` y son secundarias (layouts que comparten buffers).
 - Navegación entre ventanas de nvim (decidido 2026-12-22): `<C-h/j/k/l>`
   mueve **solo dentro de nvim**; no cruza a tmux. Para cambiar de pane se
   usan los `Alt+h/j/k/l` de tmux, intactos. Cero binds de tmux modificados.
