@@ -1,0 +1,251 @@
+# TODO — nvim IDE en sandbox (inventario de necesidades)
+
+Estado: plano aprobado (`PLAN.md`). Este TODO NO autoriza instalaciones ni
+construcción todavía: primero se listan las necesidades reales en general y
+se descompone pieza por pieza. `_keys/` intacto; trabajo solo en `_sandbox_/`.
+
+## Qué es
+
+Config IDE nueva y limpia en `_sandbox_/` con `vim.pack` (nvim 0.13, solo esta
+máquina), probada aislada vía `XDG_CONFIG_HOME`/`NVIM_APPNAME=_sandbox_`/
+`XDG_DATA_HOME`/`XDG_STATE_HOME` propios del sandbox (comando en `PLAN.md`).
+
+Hoy `[verificado]`: `~/.config/nvim` no existe y `~/.local/share/nvim/` está
+vacío → nvim arranca vanilla, sin tema, ayuda, LSP ni completion. Ese es el
+problema a resolver, pieza por pieza.
+
+## Concepto de uso (en palabras del usuario, 2026-12-22 — no literal)
+
+Tres entradas, una sola experiencia IDE:
+
+1. `nvim` a pelado → bienvenida con comandos útiles y navegación (abrir
+   carpeta/archivo, buscar, ayuda de atajos), sin abrir un buffer vacío mudo.
+2. `nvim <archivo>` → el archivo se ve **formateado y estilizado según su tipo**:
+   código con colores/indentación por lenguaje, texto cómodo de leer.
+3. `nvim <carpeta>` → se aterriza en el proyecto: árbol/navegación del proyecto.
+
+Y por tipo de archivo, dos modos al escribir/leer:
+
+- **Escribir**: el contenido se denota en el propio buffer (un título se ve
+  título, una lista se ve lista, el código se ve código), listo para editar.
+- **Leer/preview** (un atajo, la tecla se define al descomponer): el mismo
+  archivo se ve renderizado para lectura. Crítico en Markdown: escribir en
+  modo denotado ↔ apretar el atajo y verlo formateado, como documento.
+
+La ayuda es contextual mientras escribís (ejemplo del usuario: en Python,
+`from flask import F` + ayuda que muestra lo que exporta `flask` que empieza
+con `F`). Eso es completion/hover de LSP: requiere el servidor del lenguaje
+**y** que el paquete exista en el entorno del proyecto (pyright no inventa
+imports que no están instalados).
+
+**IA: explícitamente diferida.** Recién cuando lo anterior esté funcionando y
+verificado se pasa a la IA (split/chat). Nada de IA compite con este núcleo.
+
+Formatos a cubrir (lista del usuario + verificados en sus proyectos
+`~/Dev`/`~/Documents` sin dependencias: py 216, md 87, js 58, txt 27, lua 27,
+css 21, sh 17, html 9, toml 7 — ej. `pyproject.toml` en sus proyectos Python):
+python, javascript, typescript, html, css, bash, markdown, lua, texto plano,
+json, **yaml/yml, toml** (en `pyproject.toml` y config en general) y, como
+lectura sin LSP por ahora, **csv/xml/svg** (datos y web). `.mq5` aparece en
+Trading (4 archivos) pero queda fuera: el stack de esta config lo excluyó y
+no hay LSP para eso en el plano.
+
+## Necesidades reales por pieza (general, sin descomponer en átomos aún)
+
+### P0 — Arranque en sandbox (aprobado 2026-12-22; un átomo por turno)
+
+Entorno de corrida/verificación (aislado, dentro del sandbox):
+
+```bash
+export XDG_CONFIG_HOME=/home/braiidev/Dev/_keys NVIM_APPNAME=_sandbox_
+export XDG_DATA_HOME=/home/braiidev/Dev/_keys/_sandbox_/.data
+export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
+```
+
+- [x] A0.1 Esqueleto `_sandbox_/init.lua` + `_sandbox_/lua/core/init.lua`:
+      leader=`Space`, number, relativenumber, scrolloff=8, ignorecase+smartcase,
+      undofile → PASS inicial 2026-12-22 (exit 0). **Corregido el mismo día**
+      tras definirse el mapa v1: leader=`coma` y opciones completas del backup
+      (`core/options.lua` sin colorscheme: tabstop/shiftwidth=2, expandtab,
+      termguicolors, cursorline, splitbelow/right, clipboard=unnamedplus,
+      signcolumn=yes, foldlevel=0, auto/smartindent, indentkeys-custom).
+      PASS corrección: `leader=[,] … clipboard=unnamedplus tabstop=2 …`, exit 0.
+- [x] A0.2 `nvim <carpeta>` abre el explorador nativo (`netrw`, sin plugins) →
+      `nvim --headless /tmp/opencode/prueba/ +'lua print(vim.bo.filetype)' +qa` → `netrw`
+      PASS 2026-12-22 con contingencia: nvim 0.13 abre la carpeta como buffer
+      `directory` vacío; autocmd `BufEnter` en `lua/core/init.lua` la deriva a
+      `:Explore`. Salida: `filetype=[netrw]`, líneas `ejemplo.py`/`nota.txt`, exit 0.
+- [x] A0.3 `nvim` a pelado abre bienvenida con comandos útiles del mapa v1
+      (p. ej. `,e` explorar; ayuda `,h` llega en P1); con archivo no aparece →
+      contenido del buffer headless contiene la línea de bienvenida.
+      PASS 2026-12-22: `lua/core/welcome.lua` (scratch solo-lectura, centrado,
+      `q` local restaura opciones de ventana y deja buffer vacío editable) +
+      require en `core/init.lua`. Comandos listados: solo los que existen hoy
+      (`:Explore`, `:e`, `:help`, `:qa`); `,e`/`,h` se listan cuando existan.
+      Comando: `nvim --headless +'lua vim.api.nvim_exec_autocmds("VimEnter", {})'
+      +'lua print(table.concat(vim.api.nvim_buf_get_lines(0,0,-1,false), "\n"))' +qa`
+      (VimEnter se dispara a mano: `+cmd` corre antes que VimEnter) → contiene
+      `bdev sandbox`, exit 0. Regresión: con archivo `name=[.../ejemplo.py]`;
+      con carpeta `ft=[netrw] name=[.../prueba/]`, exit 0. `q`:
+      `buftype=[] modifiable=true number=true relativenumber=true cursorline=true`.
+- [x] A0.4 `nvim <archivo>` abre ese archivo y no la bienvenida →
+      `+'lua print(vim.api.nvim_buf_get_name(0))' +qa` → ruta del archivo.
+      PASS 2026-12-22 cubierto por la regresión de A0.3 (VimEnter disparado a
+      mano): `name=[/tmp/opencode/prueba/ejemplo.py] lineas=2`, exit 0. Sin
+      código nuevo: el átomo no podía fallar.
+
+### P1 — Estética, bienvenida y ayuda
+- Necesito: con `nvim` a pelado, una bienvenida con comandos útiles y
+  navegación (sin alpha decorativo: la bienvenida ES la ayuda); tema oscuro
+  propio aplicado al abrir (flatline); y descubrir atajos sin memorizarlos
+  (`:KeymapHelp`).
+- Con `nvim <carpeta>` aterrizar en el proyecto (árbol del proyecto, ver P2);
+  con `nvim <archivo>` abrir directo ese archivo ya estilizado (ver P3).
+- Decisión cerrada: **solo flatline** (sin plugin de tema; fallback built-in).
+  OC-1 resuelta: no Catppuccin ni TokyoNight por ahora.
+
+### P2 — Navegación del proyecto
+- Necesito: buscar archivos por nombre y texto en el proyecto (`rg` ya está),
+  árbol lateral de archivos, y barra de estado que diga archivo/modo/git.
+- Piezas candidatas del plano: telescope (+plenary), nvim-tree + devicons, lualine.
+
+### P3 — Edición por lenguaje (escribir ↔ leer)
+- Necesito: resaltado/indentación correctos en Python, JS/TS/TSX, Lua, HTML,
+  CSS, JSON, YAML, bash, TOML, texto plano y Markdown; y autocompletado con
+  snippets mientras escribo.
+- Markdown en dos modos: al **escribir**, el buffer denota cada pieza (títulos,
+  listas, código) sin salir del archivo; con **un atajo** se activa el modo de
+  lectura/preview renderizado del mismo documento, y se vuelve al escribir.
+  El render en el buffer (conceal) cubre el modo escribir; el modo lectura se
+  descompone al abrir la pieza (plugin de render vs preview en split).
+- Resaltado: candidato nvim-treesitter con esos 9 parsers (hay `cc`/`make`).
+- Completion: **PENDIENTE** (ver OC-2 abajo). Es la única pieza sin decisión.
+
+### P4 — Inteligencia de lenguaje (LSP), lint y formato
+- Necesito por lenguaje: diagnóstico en el editor, ir a definición, referencias,
+  renombrar, hover y code-actions; más formato al guardar en el lenguaje del buffer.
+- Ayuda contextual al escribir (el caso `from flask import F`): al tipear el
+  import, la ayuda/completion muestra lo que el paquete instalado exporta.
+  Requiere servidor LSP + el paquete instalado en el entorno del proyecto;
+  sin el paquete, el servidor no puede resolver el import (no es magia del editor).
+- Estado real de binarios `[verificado]`:
+  - Python: falta todo — ni `pyright` ni `ruff` en PATH.
+  - JS/TS: falta `typescript-language-server`; sí hay `eslint` y `prettier`.
+  - Lua: `/usr/bin/lua-language-server` es un wrapper roto (exit 127, apunta a
+    una ruta de la config vieja que no existe).
+  - Web: faltan servidores de HTML/CSS; sí hay `emmet-language-server`;
+    falta `bash-language-server`.
+- **Instalaciones NO autorizadas** (decisión 2026-12-22): acá solo queda el
+  inventario de qué falta por pieza. Cada instalación se decide y se presupuesta
+  al descomponer su pieza, no antes.
+
+### Fuera de esta vuelta (decidido)
+- **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados
+  se abre la fase IA (OC-3 diferida a M6.2; el split con `opencode` queda como
+  fase posterior a eso). Nada de IA antes.
+- Debug/DAP (M5 del plano), runner de tests, ghost-text IA.
+- Promover el sandbox a `~/.config/nvim`: molécula final aparte, con OK explícito.
+
+## Decisiones cerradas
+
+- Base limpia en `_sandbox_/`; de `_keys/` solo ideas de `PLUGINS.md`, sin su manager.
+- Gestor: `vim.pack` nativo. Solo esta máquina (nvim 0.13), sin compat 0.11.
+- Alcance candidato: núcleo **M0–M4** del plano (arranque, estética/ayuda,
+  navegación, edición, LSP/lint/formato).
+- Tema: solo flatline (OC-1 cerrada). IA: chat diferido (OC-3 diferida).
+
+## Pendientes con opciones (se resuelven al descomponer cada pieza)
+
+- **OC-2 — Motor de completion** (P3). Contexto verificado:
+  - El backup usaba nvim-cmp, pero `_keys/lua/plugins/cmp-lsp.lua:3-6` documenta
+    que nvim-cmp v2 ya no trae fuentes built-in (la fuente LSP hay que ponerla
+    aparte) y que eso obligó a escribir una fuente propia de 199 líneas.
+    Nativa experimental existía pero inestable. O sea: el esquema viejo, tal cual,
+    no se reutiliza gratis.
+  - `blink.cmp` (propuesto en el plano): motor de completion actual con fuentes
+    LSP/buffer/snippets/cmdline incluidas (sin plugin por fuente) y fuzzy matcher
+    propio; su repo advierte que la v2 está en desarrollo con breaking changes —
+    si se elige, se fija la línea **v1 estable** al construir el átomo.
+  - Nativo de nvim 0.13 (`vim.lsp.completion`): cero plugins, pero menú y
+    experiencia más pobres que un motor dedicado.
+  - Costo: blink = 1 plugin; nvim-cmp = motor + fuentes sueltas; nativo = 0.
+- **Instalaciones de servidores** (P4): qué binario, por qué gestor (pip/npm/
+  binario local) y su verificación — se lista al abrir cada lenguaje.
+- **OC-3 — Chat IA**: diferida. Al abrirla: opencode.nvim vs CodeCompanion y
+  proveedor cloud/local (configurado en opencode, nunca keys en el repo).
+
+## Presupuesto (rangos del plano, según alcance M0–M4)
+
+| Pieza | Rango PLAN.md |
+|---|---|
+| P0/M0 Esqueleto | 15–30 min |
+| P1/M1 Estética y ayuda | 30–60 min |
+| P2/M2 Navegación e interfaz | 1–2 h |
+| P3/M3 Edición (parsers + completion) | 1–2 h |
+| P4/M4 LSP/lint/formato | 2–4 h |
+| **Núcleo M0–M4** | **≈5–9,5 h** (suma de rangos; instalaciones de P4 sin presupuestar hasta descomponer) |
+
+Riesgos: red para descargas; ruedas de pyright en Python 3.14; nombre exacto de
+binarios de `vscode-langservers-extracted` al instalarlos; breaking changes de
+blink v2 si no se fija v1.
+
+## Mapa de atajos v1 (aprobado 2026-12-22 — definición, aún sin código)
+
+Principios: una acción = un solo hogar; `,x` frecuente, `,fx` familias;
+sin doble-leader; todo mapa lleva `desc` (la ayuda `:keymaphelp` se genera
+desde ahí, sin lista fija que se desactualice). Comandos propios: inglés
+minúscula tipo vim (`:keymaphelp`). Números: absoluto + relativo.
+Leader = **coma** (aplicado en la corrección de A0.1, 2026-12-22).
+
+| Tecla | Acción |
+|---|---|
+| `<C-s>` (n/i) | Guardar (`:w`) — memoria del usuario, reemplaza al `,w` del borrador |
+| `<C-q>` | `:q` cerrar ventana — memoria del usuario, reemplaza al `,q` del borrador |
+| `,n` | Buffer nuevo |
+| `,e` | Explorador on/off |
+| `<F5>` | Recargar config |
+| `,h` | `:keymaphelp` |
+| `,ff/fg/fb/fh/fr/fl` | Buscar: archivos / texto / buffers / temas de ayuda / recientes / símbolos |
+| `,bn/bp/bd/bD` | Buffer siguiente / anterior / cerrar (sin cerrar ventana) / forzar |
+| `,S` / `,s` | Split vertical / horizontal (como sus splits de tmux, ver abajo) |
+| `,o` / `,c` | Cerrar demás ventanas / cerrar ventana |
+| `,T` | Nueva tab (nvim) |
+| `<C-h/j/k/l>` | Moverse entre ventanas de nvim |
+| `,ld/li/lt/lD/lr/ln/la/lf` | LSP: definición / implementación / tipo / declaración / referencias / renombrar / code-action / formatear (único hogar del formato) |
+| `K`, `,x`, `[d`/`]d` | Hover / lista de diagnósticos / saltar diagnóstico (nativos se conservan) |
+| `,tt/tp/tn/tw/tk` | Terminal: split / correr Python / correr Node / servidor web / cerrar terminal |
+| `,gb/gd/ga/gn/gp` | Git (P2): blame / diff / stage hunk / hunk sig. / ant. |
+| `,d…` / `,a…` | Reservados: debug (M5) / IA (gate posterior al núcleo) |
+| `,m` | Preview Markdown (solo buffers `.md`) |
+
+Trucos (veredicto): `jk` salir de insert SÍ (timeout corto); `kj` y `;;` NO;
+mover línea/bloque SÍ pero NO con Alt+jk (ver conflicto tmux abajo);
+`j/k` visuales centrados SÍ; `<C-d>` vuelve a scroll nativo centrado;
+`<Esc>` limpiar búsqueda SÍ. Contextuales: completion `Tab/S-Tab` navegar,
+`Enter` confirma solo con selección explícita; telescope `<C-j/k>`, `<C-q>` a quickfix.
+
+### Convivencia con tmux (`~/.config/tmux/tmux.conf`, leída 2026-12-22)
+
+- tmux: prefijo `Alt+a`; capa directa `Alt+…` (sin prefijo): `Alt+h/j/k/l`
+  panes, `Alt+H/J/K/L` resize, `Alt+s/S` splits de tmux, `Alt+x` cerrar pane,
+  `Alt+b/n` ventana anterior/siguiente, `Alt+c` ventana nueva, `Alt+N/B` swap,
+  `Alt+z` zoom. Esas teclas llegan a tmux **antes** que a nvim: nvim no se mapea ahí.
+- Regla: en nvim, Alt+letra queda libre para tmux; leader-coma y Ctrl-espacial son de nvim.
+- Conflicto detectado: el mover-líneas con `Alt+j/k` del backup pisa `Alt+j/k`
+  de tmux (cambiar de pane). Decidido 2026-12-22: mover línea/bloque (normal
+  y visual) con `,j` / `,k` (leader-coma; libres en el mapa v1 y sin conflicto
+  con tmux, que usa la capa Alt). Descartadas: `<A-j/k>` (tmux), `J/K` pelados
+  (unir líneas / hover), `<C-j/k>` (Ctrl-J ≈ Enter en terminal).
+- Ventanas (tabs de trabajo) ya las resuelve tmux globalmente, incluso con
+  nvim abierto: `Alt+b/n` anterior/siguiente, `Alt+c` nueva. En nvim mandan
+  los buffers (familia `,b…`); las tabs de nvim quedan secundarias.
+- Navegación entre ventanas de nvim (decidido 2026-12-22): `<C-h/j/k/l>`
+  mueve **solo dentro de nvim**; no cruza a tmux. Para cambiar de pane se
+  usan los `Alt+h/j/k/l` de tmux, intactos. Cero binds de tmux modificados.
+
+## Cómo sigue
+
+Descomponer pieza por pieza (P0 → P1 → …): al abrir cada una se escriben sus
+átomos con check + comando + PASS y recién ahí se piden las aprobaciones que
+faltan (OC-2 en P3, instalaciones en P4). Sin PASS no hay átomo siguiente.
+La construcción está **en pausa** hasta que el usuario la retome.
