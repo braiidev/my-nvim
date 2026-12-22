@@ -108,6 +108,16 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
       `DiffAdd`) + `vim.cmd.colorscheme("flatline")` en `core/init.lua`.
       PASS 2026-12-22: `colors=flatline Normal.bg=1a1d23`, exit 0; regresión
       bienvenida (`bdev sandbox`) sigue pasando.
+- [x] A1.2 keymaps base (sin plugins): familias CRUD en `core/keymap.lua`
+      (ventanas, buffers, tabs, terminal, edición) + `timeoutlen=300` y guard
+      netrw en `core/init.lua`. Zoom `,z` con tab transitoria (maximiza y
+      restaura). Mapas de piezas inexistentes escritos y comentados.
+      PASS 2026-12-22:
+      `nvim --headless +'lua print(maparg("<C-s>","i"), maparg("<C-h>","n"), maparg(",bc","n"), maparg(",wx","n"), maparg(",tc","n"), maparg("jk","i"))' +qa`
+      → todos `ok`, exit 0; `,ff`/`,ld`/`,ga`/`,h`/`<F5>` comentados; zoom
+      `2 ventanas/1 tab → 1/2 → 2/1`; bienvenida sigue pasando.
+- [ ] A1.3 `:KeymapHelp` generado desde `desc` (en PLAN figuraba como A1.2;
+      se corre por la dependencia de `desc`).
 
 ### P2 — Navegación del proyecto
 - Necesito: buscar archivos por nombre y texto en el proyecto (`rg` ya está),
@@ -237,6 +247,8 @@ implícito; `,bx` / `,wx` / `,tx` cierran el objeto de cada familia.
 | `K`, `[d`/`]d` | Hover / saltar diagnóstico (nativos se conservan) |
 
 Resize de ventanas nvim: `<C-w>` nativo (`Alt+H/J/K/L` es de tmux).
+Los mapas de piezas que aún no existen están escritos y comentados en
+`lua/core/keymap.lua` (`f`, `l`, `g`, `m`, `h`, `<F5>`).
 
 Trucos (veredicto): `jk` salir de insert SÍ (timeout corto); `kj` y `;;` NO;
 mover línea/bloque SÍ pero NO con Alt+jk (ver conflicto tmux abajo);

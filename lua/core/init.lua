@@ -19,16 +19,18 @@ opt.foldlevel = 0
 opt.autoindent = true
 opt.smartindent = true
 opt.indentkeys = "0{,0},0},0>,:;,!^F"
+opt.timeoutlen = 300
 
 vim.cmd.colorscheme("flatline")
 
 -- `nvim <carpeta>` aterriza en el explorador nativo (netrw), no en un buffer vacío.
 vim.api.nvim_create_autocmd("BufEnter", {
   callback = function()
-    if vim.fn.isdirectory(vim.fn.expand("%:p")) == 1 then
+    if vim.bo.filetype ~= "netrw" and vim.fn.isdirectory(vim.fn.expand("%:p")) == 1 then
       vim.cmd("Explore")
     end
   end,
 })
 
+require 'core.keymap'
 require 'core.welcome'
