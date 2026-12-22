@@ -1,4 +1,4 @@
-local map = vim.keymap.set
+local map = require('core.keymap_help').map
 
 -- Guardar y salir
 map('n', '<C-s>', ':w<CR>', { desc = 'Guardar archivo' })
@@ -148,7 +148,7 @@ map('v', '<Esc>', ':nohlsearch<CR><Esc>', { desc = 'Limpiar búsqueda y salir de
 -- map('n', '<F5>', ':source $MYVIMRC<CR>', { desc = 'Recargar config' })
 
 -- Ayuda de atajos (A1.3).
--- map('n', '<leader>h', ':KeymapHelp<CR>', { desc = 'Ayuda de atajos' })
+map('n', '<leader>h', ':KeymapHelp<CR>', { desc = 'Ayuda de atajos' })
 
 -- Buscar (P2: telescope).
 -- map('n', '<leader>ff', function() require('telescope.builtin').find_files() end, { desc = 'Buscar: archivos' })

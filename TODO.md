@@ -121,8 +121,14 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
       terminal, `,tp/tj/tw` vuelven al buffer anterior. PASS:
       `maparg("<Esc>","t")` = `<C-\><C-N>`; `,tc` → `bt=[terminal]`;
       `,tp` → ventana actual = original, `bt=[]`, exit 0.
-- [ ] A1.3 `:KeymapHelp` generado desde `desc` (en PLAN figuraba como A1.2;
-      se corre por la dependencia de `desc`).
+- [x] A1.3 `:KeymapHelp` generado desde `desc` (en PLAN figuraba como A1.2;
+      se corre por la dependencia de `desc`). `core/keymap_help.lua` registra
+      cada mapa activo (keymap.lua mapea con `M.map`), define el comando
+      PascalCase y abre una ventana flotante agrupada por familia; `q` cierra.
+      `,h` activo. PASS 2026-12-22: `exists(":KeymapHelp")=2`; abre flotante
+      (`relative=editor`) con secciones Globales/Ventanas/Buffers/Tabs/Terminal/
+      Generales/Insert/Visual; `,h` aparece y los pendientes (`Buscar: archivos`,
+      `Recargar config`) no; `q` cierra (2→1 ventanas), exit 0.
 
 ### P2 — Navegación del proyecto
 - Necesito: buscar archivos por nombre y texto en el proyecto (`rg` ya está),
@@ -253,7 +259,7 @@ implícito; `,bx` / `,wx` / `,tx` cierran el objeto de cada familia.
 
 Resize de ventanas nvim: `<C-w>` nativo (`Alt+H/J/K/L` es de tmux).
 Los mapas de piezas que aún no existen están escritos y comentados en
-`lua/core/keymap.lua` (`f`, `l`, `g`, `m`, `h`, `<F5>`).
+`lua/core/keymap.lua` (`f`, `l`, `g`, `m`, `<F5>`).
 
 Trucos (veredicto): `jk` salir de insert SÍ (timeout corto); `kj` y `;;` NO;
 mover línea/bloque SÍ pero NO con Alt+jk (ver conflicto tmux abajo);
