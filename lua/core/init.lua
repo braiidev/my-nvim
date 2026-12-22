@@ -20,6 +20,8 @@ opt.autoindent = true
 opt.smartindent = true
 opt.indentkeys = "0{,0},0},0>,:;,!^F"
 
+vim.cmd.colorscheme("flatline")
+
 -- `nvim <carpeta>` aterriza en el explorador nativo (netrw), no en un buffer vacío.
 vim.api.nvim_create_autocmd("BufEnter", {
   callback = function()

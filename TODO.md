@@ -103,6 +103,11 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
   con `nvim <archivo>` abrir directo ese archivo ya estilizado (ver P3).
 - Decisión cerrada: **solo flatline** (sin plugin de tema; fallback built-in).
   OC-1 resuelta: no Catppuccin ni TokyoNight por ahora.
+- [x] A1.1 tema flatline aplicado al abrir (sin plugin de tema) →
+      `colors/flatline.lua` copiado del backup y limpiado (queda un solo
+      `DiffAdd`) + `vim.cmd.colorscheme("flatline")` en `core/init.lua`.
+      PASS 2026-12-22: `colors=flatline Normal.bg=1a1d23`, exit 0; regresión
+      bienvenida (`bdev sandbox`) sigue pasando.
 
 ### P2 — Navegación del proyecto
 - Necesito: buscar archivos por nombre y texto en el proyecto (`rg` ya está),
