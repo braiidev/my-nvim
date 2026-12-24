@@ -22,6 +22,9 @@ problema a resolver, pieza por pieza.
 - `fzf` (0.57.0 [verificado]) — motor de `fzf-lua` en `,ff/fg/fb/fh/fr`.
 - `rg` / ripgrep (15.1.0 [verificado]) — búsqueda de texto en `,fg`.
 - `git` — branch y estado en la barra (A2.3).
+- `tree-sitter` CLI ≥ 0.26.1 (0.27.3 [verificado], `~/.local/bin/tree-sitter`,
+  prebuilt oficial `tree-sitter-linux-x64.gz`) — compila los parsers de
+  `nvim-treesitter` `main` en P3.1; también requiere `cc`/`make`/`curl`/`tar`.
 
 Al promover el sandbox a `~/.config/nvim` o escribir `install.sh`, hay que
 chequear/instalar estas dependencias además de correr `vim.pack`.
@@ -190,8 +193,25 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
   lectura/preview renderizado del mismo documento, y se vuelve al escribir.
   El render en el buffer (conceal) cubre el modo escribir; el modo lectura se
   descompone al abrir la pieza (plugin de render vs preview en split).
-- Resaltado: candidato nvim-treesitter con esos 9 parsers (hay `cc`/`make`).
-- Completion: **PENDIENTE** (ver OC-2 abajo). Es la única pieza sin decisión.
+- Resaltado: `nvim-treesitter` (`main`) vía `vim.pack` con parsers python,
+  javascript, typescript, tsx, lua, html, css, json, yaml, bash, toml,
+  markdown + markdown_inline (`cc`/`make` [verificado]).
+- Decisiones aprobadas 2026-12-24 (opción [a] en ambas):
+  - **OC-2 = `blink.cmp` v1.10.2** vía `vim.pack`, `fuzzy.implementation='lua'`
+    (sin `cargo`/`rustc` [verificado]), fuentes LSP/buffer/cmdline/snippets
+    incluidas + `vim.snippet` nativo [verificado].
+  - **Markdown = `render-markdown.nvim` v8.15.0** vía `vim.pack`, toggle con
+    `,m` sobre el mismo buffer (`:RenderMarkdown toggle`); depende de los
+    parsers `markdown`/`markdown_inline` de P3.1, sin binario externo.
+- Átomos:
+  - [x] P3.1 `nvim-treesitter` (`main`) + 16 entradas (13 parsers + `ecma`,
+    `jsx`, `html_tags` de queries), `core/treesitter.lua` (FileType → start +
+    indentexpr) → PASS 2026-12-24: `TSInstall=2 installed=16`, exit 0;
+    los 15 filetypes (incl. `sh→bash`, `javascriptreact→javascript`,
+    `typescriptreact→tsx`) con `hl=true indent=ts`, `ALL_OK=true`, exit 0;
+    regresiones `welcome=true ff=2 keymap_e=true help=true`, exit 0.
+  - [ ] P3.2 `blink.cmp` + `vim.snippet` → verificar exists/completions activos.
+  - [ ] P3.3 `render-markdown.nvim` + `,m` → verificar toggle ida/vuelta en `.md`.
 
 ### P4 — Inteligencia de lenguaje (LSP), lint y formato
 - Necesito por lenguaje: diagnóstico en el editor, ir a definición, referencias,
@@ -228,7 +248,8 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
 
 ## Pendientes con opciones (se resuelven al descomponer cada pieza)
 
-- **OC-2 — Motor de completion** (P3). Contexto verificado:
+- **OC-2 — Motor de completion (RESUELTA 2026-12-24: [a] blink.cmp v1.10.2)**.
+  Contexto verificado:
   - El backup usaba nvim-cmp, pero `_keys/lua/plugins/cmp-lsp.lua:3-6` documenta
     que nvim-cmp v2 ya no trae fuentes built-in (la fuente LSP hay que ponerla
     aparte) y que eso obligó a escribir una fuente propia de 199 líneas.

@@ -1,6 +1,8 @@
 -- Gestor nativo: vim.pack (nvim >= 0.12), sin manager propio.
 vim.pack.add({
   'https://github.com/ibhagwan/fzf-lua',
+  { src = 'https://github.com/nvim-treesitter/nvim-treesitter', version = 'main' },
 }, { confirm = false })
 
 require('fzf-lua').setup({})
+require('core.treesitter')
