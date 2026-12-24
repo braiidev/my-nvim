@@ -14,6 +14,18 @@ Hoy `[verificado]`: `~/.config/nvim` no existe y `~/.local/share/nvim/` está
 vacío → nvim arranca vanilla, sin tema, ayuda, LSP ni completion. Ese es el
 problema a resolver, pieza por pieza.
 
+## Dependencias externas (al instalar esta config)
+
+`vim.pack` instala los **plugins** (p. ej. `fzf-lua`, fijado en
+`nvim-pack-lock.json`), pero **no** las herramientas del sistema que usan:
+
+- `fzf` (0.57.0 [verificado]) — motor de `fzf-lua` en `,ff/fg/fb/fh/fr`.
+- `rg` / ripgrep (15.1.0 [verificado]) — búsqueda de texto en `,fg`.
+- `git` — branch y estado en la barra (A2.3).
+
+Al promover el sandbox a `~/.config/nvim` o escribir `install.sh`, hay que
+chequear/instalar estas dependencias además de correr `vim.pack`.
+
 ## Concepto de uso (en palabras del usuario, 2026-12-22 — no literal)
 
 Tres entradas, una sola experiencia IDE:
@@ -149,15 +161,22 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
   - **IDEA A2.4 (NO implementar)**: tab status bar arriba (tabline mejorada
     sobre la nativa, con número/nombre de tab y quizá buffer activo), para
     cuando `,w…` se use mucho. Queda registrada como idea, sin átomo ni código.
+  - **Sugerencia 2026-12-24 (para más adelante, NO implementar)**: `,e`
+    (`Lexplore`) debe abrir con un ancho considerable (~20–30%, p. ej. 25%),
+    no el 50% por defecto. Ajustar `winwidth`/resize del explorador en su
+    átomo; hoy `,e` queda intacto.
 - Átomos:
   - [x] A2.1 `vim.pack` + `fzf-lua` + adaptador `core/find.lua` + mapas `,ff/fg/fb/fh/fr`
         (`,fl` queda comentado hasta LSP) → PASS 2026-12-24:
         `FzfLua=2 files=function ff=<Lua 87: ~/Dev/_keys/_sandbox_/lua/core/find.lua:16> fg=<Lua 89: ...:17>`,
         exit 0. Regresión: bienvenida y `:KeymapHelp` con sección `Buscar` intactas;
         `nvim-pack-lock.json` fija la revisión del plugin (sin ruta de máquina).
+        Probado en UI por el usuario 2026-12-24: `,ff` y fzf en general OK.
   - [x] A2.2 netrw nativo sin cambios (ya verificado en A0.2: `filetype=[netrw]`, `,e` = `:Lexplore`).
-  - [ ] A2.3 `core/statusline.lua` + branch git async → `nvim --headless +'lua print(vim.o.laststatus, type(require("core.statusline").draw))' +qa`
-        → `3	function`, exit 0.
+  - [x] A2.3 `core/statusline.lua` + branch git async → `nvim --headless +'lua print(vim.o.laststatus, type(require("core.statusline").draw))' +qa`
+        → `3 function`, exit 0. Funcional (PASS 2026-12-24):
+        `ST= NORMAL  TODO.md markdown                               git:master [M]  0:1  0%`,
+        exit 0; sin git y regresiones `welcome=true sin_git=true buscar=true`, exit 0.
 
 ### P3 — Edición por lenguaje (escribir ↔ leer)
 - Necesito: resaltado/indentación correctos en Python, JS/TS/TSX, Lua, HTML,

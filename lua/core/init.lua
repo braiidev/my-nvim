@@ -23,6 +23,10 @@ opt.timeoutlen = 500
 
 vim.cmd.colorscheme("flatline")
 
+opt.laststatus = 3
+opt.statusline = "%{%v:lua.require('core.statusline').draw()%}"
+require('core.statusline').refresh()
+
 -- `nvim <carpeta>` aterriza en el explorador nativo (netrw), no en un buffer vacío.
 vim.api.nvim_create_autocmd("BufEnter", {
   callback = function()
