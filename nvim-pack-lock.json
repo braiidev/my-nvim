@@ -1,0 +1,8 @@
+{
+  "plugins": {
+    "fzf-lua": {
+      "rev": "eabc3960f3b6748f4d799ab7d5774538b5150f4c",
+      "src": "https://github.com/ibhagwan/fzf-lua"
+    }
+  }
+}

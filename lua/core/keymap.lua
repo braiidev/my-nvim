@@ -150,13 +150,14 @@ map('v', '<Esc>', ':nohlsearch<CR><Esc>', { desc = 'Limpiar búsqueda y salir de
 -- Ayuda de atajos (A1.3).
 map('n', '<leader>h', ':KeymapHelp<CR>', { desc = 'Ayuda de atajos' })
 
--- Buscar (P2: telescope).
--- map('n', '<leader>ff', function() require('telescope.builtin').find_files() end, { desc = 'Buscar: archivos' })
--- map('n', '<leader>fg', function() require('telescope.builtin').live_grep() end, { desc = 'Buscar: texto' })
--- map('n', '<leader>fb', function() require('telescope.builtin').buffers() end, { desc = 'Buscar: buffers' })
--- map('n', '<leader>fh', function() require('telescope.builtin').help_tags() end, { desc = 'Buscar: ayuda' })
--- map('n', '<leader>fr', function() require('telescope.builtin').oldfiles() end, { desc = 'Buscar: recientes' })
--- map('n', '<leader>fl', function() require('telescope.builtin').lsp_document_symbols() end, { desc = 'Buscar: símbolos' })
+-- Buscar (P2: fzf-lua vía core.find).
+local find = require('core.find')
+map('n', '<leader>ff', find.files, { desc = 'Buscar: archivos' })
+map('n', '<leader>fg', find.grep, { desc = 'Buscar: texto' })
+map('n', '<leader>fb', find.buffers, { desc = 'Buscar: buffers' })
+map('n', '<leader>fh', find.help, { desc = 'Buscar: ayuda' })
+map('n', '<leader>fr', find.recent, { desc = 'Buscar: recientes' })
+-- map('n', '<leader>fl', function() require('fzf-lua').lsp_document_symbols() end, { desc = 'Buscar: símbolos' })
 
 -- LSP (P4).
 -- map('n', '<leader>ld', vim.lsp.buf.definition, { desc = 'LSP: definición' })

@@ -130,10 +130,34 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
       Generales/Insert/Visual; `,h` aparece y los pendientes (`Buscar: archivos`,
       `Recargar config`) no; `q` cierra (2→1 ventanas), exit 0.
 
-### P2 — Navegación del proyecto
+### P2 — Navegación del proyecto (decisiones aprobadas 2026-12-24)
 - Necesito: buscar archivos por nombre y texto en el proyecto (`rg` ya está),
-  árbol lateral de archivos, y barra de estado que diga archivo/modo/git.
-- Piezas candidatas del plano: telescope (+plenary), nvim-tree + devicons, lualine.
+  navegación del proyecto, y barra de estado que diga archivo/modo/git.
+- Decisiones cerradas (revisión de `PLAN.md` A2):
+  - **A2.1 `fzf-lua`** vía `vim.pack` (`fzf 0.57.0` ya instalado [verificado],
+    sin `plenary`). Alternativa **nativo puro** (`:find`, `:grep`, `:b`,
+    `:oldfiles`, `wildmenu`) documentada en `core/find.lua` pero **NO implementada**.
+    Detrás de `core/find.lua` para poder cambiar adaptador sin tocar keymaps.
+  - **A2.2 nativo**: netrw, ya activo en `,e` y `nvim <carpeta>` (A0.2).
+    Descartados nvim-tree+devicons (desactiva netrw y obliga a tocar `,e` y
+    `core/init.lua`), oil.nvim y mini.files. Cero código nuevo.
+  - **A2.3 opción [b]**: `statusline` nativo como skeleton
+    (`laststatus=3`, `core/statusline.lua` con `draw()`), más branch/estado git
+    async con `jobstart` en la barra; estilos después en `colors/flatline.lua`
+    sin tocar la lógica. Sin lualine ni gitsigns. Hunks en `signcolumn` y
+    comandos `,g…` se evalúan en pieza aparte.
+  - **IDEA A2.4 (NO implementar)**: tab status bar arriba (tabline mejorada
+    sobre la nativa, con número/nombre de tab y quizá buffer activo), para
+    cuando `,w…` se use mucho. Queda registrada como idea, sin átomo ni código.
+- Átomos:
+  - [x] A2.1 `vim.pack` + `fzf-lua` + adaptador `core/find.lua` + mapas `,ff/fg/fb/fh/fr`
+        (`,fl` queda comentado hasta LSP) → PASS 2026-12-24:
+        `FzfLua=2 files=function ff=<Lua 87: ~/Dev/_keys/_sandbox_/lua/core/find.lua:16> fg=<Lua 89: ...:17>`,
+        exit 0. Regresión: bienvenida y `:KeymapHelp` con sección `Buscar` intactas;
+        `nvim-pack-lock.json` fija la revisión del plugin (sin ruta de máquina).
+  - [x] A2.2 netrw nativo sin cambios (ya verificado en A0.2: `filetype=[netrw]`, `,e` = `:Lexplore`).
+  - [ ] A2.3 `core/statusline.lua` + branch git async → `nvim --headless +'lua print(vim.o.laststatus, type(require("core.statusline").draw))' +qa`
+        → `3	function`, exit 0.
 
 ### P3 — Edición por lenguaje (escribir ↔ leer)
 - Necesito: resaltado/indentación correctos en Python, JS/TS/TSX, Lua, HTML,
@@ -253,7 +277,7 @@ implícito; `,bx` / `,wx` / `,tx` cierran el objeto de cada familia.
 | `,ld/lD/li/lt` | LSP: definición / declaración / implementación / tipo |
 | `,lR/lr/la/lf/lx` | LSP: referencias / rename / code-action / formatear / diagnósticos |
 | `,ff/fg/fb/fh/fr/fl` | Buscar: archivos / texto / buffers / ayuda / recientes / símbolos |
-| `,g…` | Git: reservado, se define con gitsigns sin forzar CRUD |
+| `,g…` | Git: reservado, se define en pieza aparte (sin gitsigns) sin forzar CRUD |
 | `,d…` / `,a…` | Reservados: debug (M5) / IA (gate posterior al núcleo) |
 | `K`, `[d`/`]d` | Hover / saltar diagnóstico (nativos se conservan) |
 
