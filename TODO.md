@@ -218,7 +218,14 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
     `snippet_active=true snippet_text=hola(nombre) snippet_jumped=5`, exit 0;
     regresiones `welcome=true ff=2 TSInstall=2 BlinkCmp=2 keymap_e=true
     help=true`, exit 0."
-  - [ ] P3.3 `render-markdown.nvim` + `,m` → verificar toggle ida/vuelta en `.md`.
+  - [x] P3.3 `render-markdown.nvim` `v8.15.0` vía `vim.pack` (rev fijada),
+    `enabled=false` (arranca en escritura), `render_modes={'n','c','t'}`, `,m` =
+    `:RenderMarkdown toggle<CR>` sobre el mismo buffer → PASS 2026-12-24:
+    `RenderMarkdown=2`, `inicial=false render_marks=0`, `ida=true render_marks=4
+    mismo_buffer=true`, `vuelta=false render_marks=0 mismo_buffer=true`,
+    `keymap_m=:RenderMarkdown toggle<CR>`, `help=true`, exit 0; regresiones
+    `welcome=true ff=2 TSInstall=2 BlinkCmp=2 RenderMarkdown=2 keymap_e=true
+    help_m=true`, exit 0."
 
 ### P4 — Inteligencia de lenguaje (LSP), lint y formato
 - Necesito por lenguaje: diagnóstico en el editor, ir a definición, referencias,

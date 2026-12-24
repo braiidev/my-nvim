@@ -178,7 +178,7 @@ map('n', '<leader>fr', find.recent, { desc = 'Buscar: recientes' })
 -- map('n', '<leader>gd', function() require('gitsigns').diffthis() end, { desc = 'Git: diff' })
 -- map('n', '<leader>gr', function() require('gitsigns').reset_hunk() end, { desc = 'Git: reset hunk' })
 
--- Markdown (P3: render-markdown).
--- map('n', '<leader>m', function() require('render-markdown').command('toggle') end, { desc = 'Markdown: preview' })
+-- Markdown (P3.3: render-markdown, toggle sobre el mismo buffer).
+map('n', '<leader>m', ':RenderMarkdown toggle<CR>', { desc = 'Markdown: modo lectura (toggle)' })
 
 -- Debug (M5) e IA (fase posterior): familias reservadas <leader>d y <leader>a.

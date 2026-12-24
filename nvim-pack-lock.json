@@ -13,6 +13,11 @@
       "rev": "e5761b293d91875585ff3d96b60fb9d7d778d30a",
       "src": "https://github.com/nvim-treesitter/nvim-treesitter",
       "version": "'main'"
+    },
+    "render-markdown.nvim": {
+      "rev": "b3d6a251f7755a7095e637db387e2b8eb6964ca7",
+      "src": "https://github.com/MeanderingProgrammer/render-markdown.nvim",
+      "version": "'v8.15.0'"
     }
   }
 }
