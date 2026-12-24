@@ -210,7 +210,14 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
     los 15 filetypes (incl. `sh→bash`, `javascriptreact→javascript`,
     `typescriptreact→tsx`) con `hl=true indent=ts`, `ALL_OK=true`, exit 0;
     regresiones `welcome=true ff=2 keymap_e=true help=true`, exit 0.
-  - [ ] P3.2 `blink.cmp` + `vim.snippet` → verificar exists/completions activos.
+  - [x] P3.2 `blink.cmp` `v1.10.2` vía `vim.pack` (rev fijada en
+    `nvim-pack-lock.json`), `fuzzy.implementation='lua'`, defaults con fuentes
+    `lsp,path,snippets,buffer` + `cmdline`, `vim.snippet` nativo (`default`)
+    → PASS 2026-12-24: `fuzzy=lua`, `menu_visible=true items=2`
+    (`hola_mundo|hola` desde buffer), `cspace=true`, `buf_insert_maps=12`,
+    `snippet_active=true snippet_text=hola(nombre) snippet_jumped=5`, exit 0;
+    regresiones `welcome=true ff=2 TSInstall=2 BlinkCmp=2 keymap_e=true
+    help=true`, exit 0."
   - [ ] P3.3 `render-markdown.nvim` + `,m` → verificar toggle ida/vuelta en `.md`.
 
 ### P4 — Inteligencia de lenguaje (LSP), lint y formato
