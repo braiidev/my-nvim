@@ -161,10 +161,9 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
   - **IDEA A2.4 (NO implementar)**: tab status bar arriba (tabline mejorada
     sobre la nativa, con número/nombre de tab y quizá buffer activo), para
     cuando `,w…` se use mucho. Queda registrada como idea, sin átomo ni código.
-  - **Sugerencia 2026-12-24 (para más adelante, NO implementar)**: `,e`
-    (`Lexplore`) debe abrir con un ancho considerable (~20–30%, p. ej. 25%),
-    no el 50% por defecto. Ajustar `winwidth`/resize del explorador en su
-    átomo; hoy `,e` queda intacto.
+  - **Sugerencia 2026-12-24 (resuelta en A2.5)**: `,e` (`Lexplore`) abre al
+    25% del ancho (`:25Lexplore`), no al 50% por defecto. Sin plugin ni estado
+    global (`g:netrw_winsize` intacto).
 - Átomos:
   - [x] A2.1 `vim.pack` + `fzf-lua` + adaptador `core/find.lua` + mapas `,ff/fg/fb/fh/fr`
         (`,fl` queda comentado hasta LSP) → PASS 2026-12-24:
@@ -177,6 +176,10 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
         → `3 function`, exit 0. Funcional (PASS 2026-12-24):
         `ST= NORMAL  TODO.md markdown                               git:master [M]  0:1  0%`,
         exit 0; sin git y regresiones `welcome=true sin_git=true buscar=true`, exit 0.
+  - [x] A2.5 `,e` = `:25Lexplore<CR>` (ancho 25%, toggle intacto) → PASS
+        2026-12-24: `cols=120 win=1001 ft=netrw width=30` (25%), exit 0;
+        segundo `,e` cierra (`opened=1 cerrado=true`), `:KeymapHelp` lista
+        `Explorador on/off (25%)`, exit 0.
 
 ### P3 — Edición por lenguaje (escribir ↔ leer)
 - Necesito: resaltado/indentación correctos en Python, JS/TS/TSX, Lua, HTML,

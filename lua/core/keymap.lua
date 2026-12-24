@@ -30,7 +30,7 @@ end
 map('n', '<leader>z', zoom, { desc = 'Zoom de ventana (toggle)' })
 
 -- Explorador
-map('n', '<leader>e', ':Lexplore<CR>', { desc = 'Explorador on/off' })
+map('n', '<leader>e', ':25Lexplore<CR>', { desc = 'Explorador on/off (25%)' })
 
 -- Mover línea/bloque
 map('n', '<leader>j', ':move .+1<CR>==', { desc = 'Mover línea abajo' })
