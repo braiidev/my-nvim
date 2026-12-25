@@ -28,6 +28,11 @@ problema a resolver, pieza por pieza.
 - `pyright` 1.1.414 y `ruff` 0.17.8 (`~/.local/bin`, instalados con
   `uv tool install` el 2026-12-25 porque `pip3 --user` está bloqueado por
   PEP 668 en Python 3.14) — LSP, diagnóstico y formato de Python (P4/A4.0a).
+- `typescript-language-server` 6.1.0, `vscode-langservers-extracted` 4.10.0
+  (html/css/json/eslint/markdown), `bash-language-server` 5.8.1,
+  `yaml-language-server` 2.0.0 y `@taplo/cli` 0.7.0 (`~/.npm-global/bin`,
+  `npm -g` el 2026-12-25; `taplo --version` reporta 0.9.0; `typescript` 6.0.2
+  ya estaba) — LSP de JS/TS, web, bash, YAML y TOML (P4/A4.0b).
 
 Al promover el sandbox a `~/.config/nvim` o escribir `install.sh`, hay que
 chequear/instalar estas dependencias además de correr `vim.pack`.
@@ -281,9 +286,17 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
         2026-12-25: `pyright 1.1.414` exit 0, `ruff 0.17.8` exit 0; ambos en
         `~/.local/bin` (también `pyright-langserver`). Versiones registradas
         en Dependencias externas.
-  - [ ] A4.0b Node (npm): instalar paquetes del bloque de Decisiones →
-        `command -v typescript-language-server vscode-html-language-server vscode-css-language-server vscode-json-language-server bash-language-server yaml-language-server taplo`
-        exit 0; versiones reales a Dependencias externas.
+  - [x] A4.0b Node (npm): instalados `typescript-language-server@6.1.0`,
+        `vscode-langservers-extracted@4.10.0`, `bash-language-server@5.8.1`,
+        `yaml-language-server@2.0.0` y `@taplo/cli@0.7.0` (`added 92 packages`
+        en 9s; npm avisó de postinstall de core-js, no bloquea) → PASS
+        2026-12-25: `command -v` encuentra
+        `typescript-language-server vscode-html-language-server
+        vscode-css-language-server vscode-json-language-server
+        bash-language-server yaml-language-server taplo` (también
+        `vscode-eslint-language-server` y `vscode-markdown-language-server`),
+        exit 0; versiones `6.1.0 / 5.8.1 / 2.0.0 / taplo 0.9.0`, exit 0.
+        Versiones registradas en Dependencias externas.
   - [ ] A4.0c LuaLS real: descomprimir release 3.19.4 en
         `_sandbox_/bin/lua-language-server/` (gitignorar; confirmar layout del
         tar al instalar) → `bin/lua-language-server/bin/lua-language-server --version`
