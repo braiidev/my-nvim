@@ -522,12 +522,19 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
         `RESULT=PASS` y `welcome=true ff=2 TSInstall=2 BlinkCmp=2
         RenderMarkdown=2 keymap_e=true help_m=true`, exit 0. Nota: taplo no
         formatea si el buffer está fuera de un workspace (sin root marker).
-  - [ ] A4.7 navegación real: `.py` con `def saludar` + llamada `saludar()` →
-        `,ld` salta a la definición, `K` abre hover con contenido, `,lx` llena
-        loclist, `[d`/`]d` navegan y `,fl` invoca fzf-lua `lsp_document_symbols`
-        sin error; exit 0. Regresiones P0–P3 (`welcome`, `ff`, `TSInstall`,
-        `BlinkCmp`, `RenderMarkdown`, `keymap_e`, `help`) exit 0. Prueba UI del
-        usuario.
+  - [x] A4.7 navegación real: `.py` con `def saludar` + llamada `saludar()` →
+        PASS 2026-12-25 (`nvim --headless -S /tmp/opencode/p47_test.lua`,
+        proyecto `/tmp/opencode/p47proj` con pyproject.toml): `OK
+        adjunto_pyright`, `OK adjunto_ruff`, `OK diagnosticos n=3
+        fuentes=Pyright,Ruff`, `OK ld_definicion linea=1 texto=def
+        saludar(nombre="mundo"):`, `OK K_hover` con `(function) def
+        saludar(nombre: str = "mundo") -> str`, `OK ]d_siguiente linea=6`, `OK
+        ]d_siguiente2 linea=10`, `OK [d_anterior linea=6`, `OK lx_loclist n=3
+        lineas=6,10,10`, `OK fl_llama_symbols`, `OK fl_ventana_fzf`, `OK
+        fl_sin_error errmsg=`, `RESULT=PASS`, exit 0; regresiones A4.1–A4.6
+        `RESULT=PASS` y `welcome=true ff=2 TSInstall=2 BlinkCmp=2
+        RenderMarkdown=2 keymap_e=true help_m=true`, exit 0. Prueba UI del
+        usuario: OK 2026-12-25 (`,ld`, `K`, `]d`/`[d`, `,lx`, `,fl`).
 - Presupuesto P4 (rangos, red puede estirar): A4.0a/b/c instalaciones 30–60
   min; A4.1 15–25; A4.2 20–35; A4.3 20–35; A4.4 15–25; A4.5 30–45; A4.6 20–35;
   A4.7 20–35 → **≈3–5 h** (el plano original daba 2–4 h para M4; se avisa si
