@@ -14,33 +14,129 @@ Hoy `[verificado]`: `~/.config/nvim` no existe y `~/.local/share/nvim/` está
 vacío → nvim arranca vanilla, sin tema, ayuda, LSP ni completion. Ese es el
 problema a resolver, pieza por pieza.
 
-## Dependencias externas (al instalar esta config)
+## Dependencias externas (qué y cómo instalar — base para el futuro install.sh)
 
-`vim.pack` instala los **plugins** (p. ej. `fzf-lua`, fijado en
-`nvim-pack-lock.json`), pero **no** las herramientas del sistema que usan:
+`vim.pack` instala los **plugins** fijados en `nvim-pack-lock.json` al primer
+arranque; **no** instala binarios del sistema. `install.sh` (molécula final,
+todavía no existe) debe chequear cada comando y correr lo que falte. Antes de
+lanzar nvim, `PATH` debe incluir `~/.local/bin` y el prefijo global de npm
+(`~/.npm-global/bin` en esta máquina; configurar con
+`npm config set prefix ~/.npm-global`).
 
-- `fzf` (0.57.0 [verificado]) — motor de `fzf-lua` en `,ff/fg/fb/fh/fr`.
-- `rg` / ripgrep (15.1.0 [verificado]) — búsqueda de texto en `,fg`.
-- `git` — branch y estado en la barra (A2.3).
-- `tree-sitter` CLI ≥ 0.26.1 (0.27.3 [verificado], `~/.local/bin/tree-sitter`,
-  prebuilt oficial `tree-sitter-linux-x64.gz`) — compila los parsers de
-  `nvim-treesitter` `main` en P3.1; también requiere `cc`/`make`/`curl`/`tar`.
-- `pyright` 1.1.414 y `ruff` 0.17.8 (`~/.local/bin`, instalados con
-  `uv tool install` el 2026-12-25 porque `pip3 --user` está bloqueado por
-  PEP 668 en Python 3.14) — LSP, diagnóstico y formato de Python (P4/A4.0a).
-- `typescript-language-server` 6.1.0, `vscode-langservers-extracted` 4.10.0
-  (html/css/json/eslint/markdown), `bash-language-server` 5.8.1,
-  `yaml-language-server` 2.0.0 y `@taplo/cli` 0.7.0 (`~/.npm-global/bin`,
-  `npm -g` el 2026-12-25; `taplo --version` reporta 0.9.0; `typescript` 6.0.2
-  ya estaba) — LSP de JS/TS, web, bash, YAML y TOML (P4/A4.0b).
-- LuaLS 3.19.4 prebuilt oficial linux-x64 (`bin/lua-language-server/` dentro
-  del sandbox, gitignorado en `.gitignore`; tar
-  `lua-language-server-3.19.4-linux-x64.tar.gz` sha256
-  `a43117ea…356a558`) — LSP real de Lua, sin el wrapper roto de `/usr/bin`
-  (P4/A4.0c). Ruta resuelta en config con `stdpath('config')`.
+Chequeo rápido de lo que usa la config (lo que falte se instala con los
+comandos de abajo):
 
-Al promover el sandbox a `~/.config/nvim` o escribir `install.sh`, hay que
-chequear/instalar estas dependencias además de correr `vim.pack`.
+```bash
+for b in nvim git curl tar cc make fzf rg tree-sitter uv \
+  pyright pyright-langserver ruff typescript-language-server \
+  vscode-html-language-server vscode-css-language-server \
+  vscode-json-language-server emmet-language-server \
+  bash-language-server yaml-language-server taplo; do
+  command -v "$b" >/dev/null || echo "FALTA: $b"
+done
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/${NVIM_APPNAME:-nvim}"
+"$CONFIG/bin/lua-language-server/bin/lua-language-server" --version >/dev/null \
+  || echo "FALTA: lua-language-server en $CONFIG/bin/lua-language-server/"
+```
+
+### 1. Base del sistema (nvim ≥ 0.12, git, fzf, rg, toolchain)
+
+- `nvim` 0.13.0 [verificado] — editor; instalar el binario oficial ≥ 0.12.
+- `git` 2.53.0, `fzf` 0.57.0, `rg` 15.1.0, `curl`, `tar`, `cc`/`make` y
+  `node` 23.11 / `npm` 11.21 [verificados] — en Debian/Ubuntu:
+  `sudo apt install git curl tar build-essential ripgrep fzf nodejs npm`
+  (o binarios oficiales de cada uno; npm con prefix en `$HOME`).
+- `fzf` motor de `fzf-lua` (`,ff/fg/fb/fh/fr/fl`); `rg` búsqueda en `,fg`;
+  `git` branch/estado en la statusline; `cc`/`make`/`curl`/`tar` compilan
+  parsers de `nvim-treesitter`.
+- `tree-sitter` CLI 0.27.3 — compila los parsers de P3.1:
+
+  ```bash
+  curl -fL https://github.com/tree-sitter/tree-sitter/releases/download/v0.27.3/tree-sitter-linux-x64.gz \
+    | gunzip > ~/.local/bin/tree-sitter && chmod +x ~/.local/bin/tree-sitter
+  tree-sitter --version   # tree-sitter 0.27.3
+  ```
+
+### 2. Python: `pyright` 1.1.414 + `ruff` 0.17.8 (LSP, lint y formato)
+
+`pip3 install --user` está bloqueado por PEP 668 en Python 3.14; se instalan
+como herramientas aisladas con `uv` (0.11.16, en `~/.local/bin`):
+
+```bash
+# si no está uv: curl -LsSf https://astral.sh/uv/install.sh | sh
+uv tool install pyright==1.1.414   # deja pyright y pyright-langserver
+uv tool install ruff==0.17.8       # deja ruff (también sirve `ruff server`)
+```
+
+Verificación: `pyright --version` → `pyright 1.1.414`;
+`command -v pyright-langserver`; `ruff --version` → `ruff 0.17.8`.
+Alternativa sin uv: `pipx install pyright==1.1.414` y
+`pipx install ruff==0.17.8`.
+
+### 3. JS/TS, web, shell, YAML, TOML y emmet (npm global)
+
+Paquetes instalados en esta máquina (`~/.npm-global/bin`) y necesarios en una
+nueva:
+
+```bash
+npm install -g \
+  typescript@6.0.2 \
+  typescript-language-server@6.1.0 \
+  vscode-langservers-extracted@4.10.0 \
+  bash-language-server@5.8.1 \
+  yaml-language-server@2.0.0 \
+  @taplo/cli@0.7.0 \
+  @olrtg/emmet-language-server@2.8.0
+```
+
+- `typescript-language-server` — LSP JS/JSX/TS/TSX (`ts_ls`), usa
+  `typescript` 6.0.2 (ya estaba en esta máquina; `tsc --version`).
+- `vscode-langservers-extracted` — binarios `vscode-html-language-server`,
+  `vscode-css-language-server`, `vscode-json-language-server` (y eslint/markdown
+  instalados pero no habilitados en P4).
+- `bash-language-server` — LSP bash (`bash-language-server start`).
+- `yaml-language-server` — LSP YAML (2.0.0).
+- `@taplo/cli` 0.7.0 — TOML; `taplo --version` reporta `taplo 0.9.0`, LSP con
+  `taplo lsp stdio`.
+- `@olrtg/emmet-language-server` 2.8.0 — emmet HTML/CSS/JSX/TSX; ya estaba en
+  esta máquina (se instala aparte de A4.0b).
+
+Verificación: `command -v` de cada binario de la lista del chequeo rápido.
+Riesgo de portabilidad: nombres/versiones npm pueden cambiar; fijar al
+construir el `install.sh`.
+
+### 4. Lua: `lua-language-server` 3.19.4 real (prebuilt oficial)
+
+No se usa `/usr/bin/lua-language-server` (wrapper roto en esta máquina) ni se
+toca; se instala dentro del repo, gitignorado en `.gitignore`:
+
+```bash
+# CONFIG = directorio de esta config (en el sandbox: la raíz de _sandbox_;
+# al promover: ~/.config/nvim)
+VER=3.19.4
+mkdir -p "$CONFIG/bin/lua-language-server"
+curl -fL -o /tmp/lua-language-server-$VER.tar.gz \
+  "https://github.com/LuaLS/lua-language-server/releases/download/$VER/lua-language-server-$VER-linux-x64.tar.gz"
+echo "a43117ea088ff99c5b312e57c2d491d5fe4d31c9014550778d95aee1e356a558  /tmp/lua-language-server-$VER.tar.gz" | sha256sum -c -
+tar xzf /tmp/lua-language-server-$VER.tar.gz -C "$CONFIG/bin/lua-language-server"
+"$CONFIG/bin/lua-language-server/bin/lua-language-server" --version   # 3.19.4
+```
+
+El layout del tar es `bin/lua-language-server`, `main.lua`, `script/`, `meta/`
+y la config resuelve el binario con `vim.fn.stdpath('config')` (sin ruta de
+máquina). En el sandbox `CONFIG` es la raíz de `_sandbox_/`.
+
+### 5. Qué NO instala `install.sh` (por diseño)
+
+- Plugins de nvim: los baja `vim.pack` desde `nvim-pack-lock.json`.
+- Paquetes del proyecto (p. ej. `flask`): se instalan en el entorno de cada
+  proyecto, no son dependencia global del editor.
+- `shfmt`/`stylua` (formato bash/Lua), eslint LSP y markdown LSP: fuera de P4
+  hasta OC aparte.
+
+Al promover el sandbox a `~/.config/nvim`, chequear/instalar estas
+dependencias y correr `vim.pack` (abrir nvim una vez) — eso será el `install.sh`
+de la molécula final, no de P4.
 
 ## Concepto de uso (en palabras del usuario, 2026-12-22 — no literal)
 
@@ -311,6 +407,15 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
         → `3.19.4`, exit 0; sha256 del tar
         `a43117ea088ff99c5b312e57c2d491d5fe4d31c9014550778d95aee1e356a558`.
         Versión registrada en Dependencias externas.
+  - [x] A4.0d Documentación de dependencias externas: `TODO.md` →
+        Dependencias externas con qué es cada comando, cómo instalarlo
+        (base/toolchain, tree-sitter CLI, uv pyright/ruff, npm global,
+        LuaLS prebuilt con sha256, emmet), bloque de chequeo para el futuro
+        `install.sh` y qué NO instala (plugins vim.pack, paquetes de proyecto,
+        shfmt/stylua/eslint/markdown LSP); sin rutas de máquina (`~`, `$CONFIG`
+        con `XDG_CONFIG_HOME`/`NVIM_APPNAME`) → PASS 2026-12-25: bloque de
+        chequeo corrido en el sandbox sin ningún `FALTA:` y
+        `lua-language-server --version` → `3.19.4`, exit 0.
   - [ ] A4.1 esqueleto LSP + mapas: `lua/core/lsp.lua` con diagnósticos,
         capabilities y require desde `core/init.lua`; descomentar mapas `,l…` y
         `,fl`; `K`/`[d`/`]d` nativos → `maparg` de cada mapa + `:KeymapHelp`
