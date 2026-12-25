@@ -441,10 +441,18 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
         `Pyright reportUndefinedVariable`), `RESULT=PASS`, exit 0; regresiones
         A4.1 `RESULT=PASS` y `welcome=true ff=2 TSInstall=2 BlinkCmp=2
         RenderMarkdown=2 keymap_e=true help_m=true`, exit 0.
-  - [ ] A4.3 JS/TS/JSON: `ts_ls` (JS/JSX/TS/TSX; root markers package.json,
-        tsconfig.json, jsconfig.json, .git) y `vscode-json` (json/jsonc) →
-        clientes `ts_ls` y `jsonls` adjuntos + ≥1 diagnóstico en `.ts` y en
-        `.json` inválido, exit 0.
+  - [x] A4.3 JS/TS/JSON: `ts_ls` (`typescript-language-server --stdio`;
+        JS/JSX/TS/TSX; root markers package.json, tsconfig.json, jsconfig.json,
+        .git) y `jsonls` (`vscode-json-language-server --stdio`; json/jsonc;
+        mismos markers) en `core/lsp.lua`, habilitados con `vim.lsp.enable` →
+        PASS 2026-12-25 (`nvim --headless -S /tmp/opencode/p43_test.lua`,
+        proyecto `/tmp/opencode/p43proj` con package.json + tsconfig.json,
+        `prueba.ts` con error de tipo/argumento/variable y `roto.json` con coma
+        sobrante): `OK ts_ls_attach`, `OK ts_diagnostico n=3
+        codes=2322,2345,2304`, `OK jsonls_attach`, `OK json_diagnostico n=1
+        codes=516`, `RESULT=PASS`, exit 0; regresiones A4.1 `RESULT=PASS`,
+        A4.2 `RESULT=PASS` y `welcome=true ff=2 TSInstall=2 BlinkCmp=2
+        RenderMarkdown=2 keymap_e=true help_m=true`, exit 0.
   - [ ] A4.4 Lua dogfood: `lua_ls` con cmd al binario del sandbox y root
         markers `.luarc.json`/`.git` → adjunto al `init.lua` del sandbox con
         cmd dentro de `_sandbox_/bin/` y ≥1 diagnóstico en `.lua` con error, exit 0.

@@ -36,4 +36,19 @@ vim.lsp.config('ruff', {
 
 vim.lsp.enable({ 'pyright', 'ruff' })
 
+-- JS/TS/JSX/TSX: ts_ls; JSON/JSONC: jsonls (vscode-langservers-extracted).
+vim.lsp.config('ts_ls', {
+  cmd = { 'typescript-language-server', '--stdio' },
+  filetypes = { 'javascript', 'javascriptreact', 'typescript', 'typescriptreact' },
+  root_markers = { 'package.json', 'tsconfig.json', 'jsconfig.json', '.git' },
+})
+
+vim.lsp.config('jsonls', {
+  cmd = { 'vscode-json-language-server', '--stdio' },
+  filetypes = { 'json', 'jsonc' },
+  root_markers = { 'package.json', 'tsconfig.json', 'jsconfig.json', '.git' },
+})
+
+vim.lsp.enable({ 'ts_ls', 'jsonls' })
+
 return { capabilities = capabilities }
