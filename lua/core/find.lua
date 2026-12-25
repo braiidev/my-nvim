@@ -18,5 +18,6 @@ function M.grep(opts) call('live_grep', opts) end
 function M.buffers(opts) call('buffers', opts) end
 function M.help(opts) call('helptags', opts) end
 function M.recent(opts) call('oldfiles', opts) end
+function M.symbols(opts) call('lsp_document_symbols', opts) end
 
 return M

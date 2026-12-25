@@ -416,10 +416,19 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
         con `XDG_CONFIG_HOME`/`NVIM_APPNAME`) → PASS 2026-12-25: bloque de
         chequeo corrido en el sandbox sin ningún `FALTA:` y
         `lua-language-server --version` → `3.19.4`, exit 0.
-  - [ ] A4.1 esqueleto LSP + mapas: `lua/core/lsp.lua` con diagnósticos,
-        capabilities y require desde `core/init.lua`; descomentar mapas `,l…` y
-        `,fl`; `K`/`[d`/`]d` nativos → `maparg` de cada mapa + `:KeymapHelp`
-        lista LSP y `Buscar: símbolos`; exit 0.
+  - [x] A4.1 esqueleto LSP + mapas: `lua/core/lsp.lua` con diagnósticos,
+        capabilities (blink.cmp con defaults de nvim) y wildcard
+        `vim.lsp.config('*')`; `require('core.lsp')` desde `init.lua` después
+        de `plugins` (desvío del plan: blink.cmp debe estar cargado antes);
+        `core/find.lua` suma `M.symbols`; mapas `,ld/lD/li/lt/lR/lr/la/lf/lx`
+        y `,fl` descomentados con `desc` en español; `K` libre (hover nativo,
+        se prueba con LSP en A4.7) y `[d`/`]d` nativos → PASS 2026-12-25
+        (`nvim --headless -S /tmp/opencode/p41_test.lua`): `mapas_lsp_fl`,
+        `find_symbols`, `diagnostico vt=true signs=true underline=true`,
+        `capabilities_snippets`, `native_diag_jump`, `native_K_libre`,
+        `help_lsp`, `help_buscar_simbolos`, `help_cierra`, `RESULT=PASS`, exit 0;
+        regresiones `welcome=true ff=2 TSInstall=2 BlinkCmp=2 RenderMarkdown=2
+        keymap_e=true help_m=true`, exit 0.
   - [ ] A4.2 Python: configs `pyright` (root markers pyproject.toml,
         pyrightconfig.json, requirements.txt, .git; typeCheckingMode basic) y
         `ruff` (`ruff server`); sobre `.py` real con variable indefinida →

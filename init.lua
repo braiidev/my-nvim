@@ -2,3 +2,4 @@ vim.g.mapleader = ","
 
 require("core")
 require("plugins")
+require("core.lsp")
