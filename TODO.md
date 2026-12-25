@@ -429,10 +429,18 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
         `help_lsp`, `help_buscar_simbolos`, `help_cierra`, `RESULT=PASS`, exit 0;
         regresiones `welcome=true ff=2 TSInstall=2 BlinkCmp=2 RenderMarkdown=2
         keymap_e=true help_m=true`, exit 0.
-  - [ ] A4.2 Python: configs `pyright` (root markers pyproject.toml,
-        pyrightconfig.json, requirements.txt, .git; typeCheckingMode basic) y
-        `ruff` (`ruff server`); sobre `.py` real con variable indefinida →
-        clientes `{pyright,ruff}` adjuntos y ≥1 diagnóstico, exit 0.
+  - [x] A4.2 Python: configs `pyright` (root markers pyproject.toml,
+        pyrightconfig.json, requirements.txt, setup.py, .git;
+        typeCheckingMode basic) y `ruff` (`ruff server`; root markers
+        pyproject.toml, ruff.toml, .ruff.toml, .git) en `core/lsp.lua`,
+        habilitados con `vim.lsp.enable({'pyright','ruff'})` → PASS
+        2026-12-25 (`nvim --headless /tmp/opencode/p42proj/prueba.py -S
+        /tmp/opencode/p42_test.lua`, muestra con `variable_inexistente` y
+        `pyproject.toml`): `OK pyright_attach`, `OK ruff_attach`,
+        `OK diagnostico n=2 fuentes=Pyright,Ruff` (`Ruff F821` +
+        `Pyright reportUndefinedVariable`), `RESULT=PASS`, exit 0; regresiones
+        A4.1 `RESULT=PASS` y `welcome=true ff=2 TSInstall=2 BlinkCmp=2
+        RenderMarkdown=2 keymap_e=true help_m=true`, exit 0.
   - [ ] A4.3 JS/TS/JSON: `ts_ls` (JS/JSX/TS/TSX; root markers package.json,
         tsconfig.json, jsconfig.json, .git) y `vscode-json` (json/jsonc) →
         clientes `ts_ls` y `jsonls` adjuntos + ≥1 diagnóstico en `.ts` y en

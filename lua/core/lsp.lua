@@ -12,4 +12,28 @@ vim.diagnostic.config({
 local capabilities = require('blink.cmp').get_lsp_capabilities(nil, true)
 vim.lsp.config('*', { capabilities = capabilities })
 
+-- Python: pyright (tipos/diagnóstico) + ruff (lint/formato).
+vim.lsp.config('pyright', {
+  cmd = { 'pyright-langserver', '--stdio' },
+  filetypes = { 'python' },
+  root_markers = { 'pyproject.toml', 'pyrightconfig.json', 'requirements.txt', 'setup.py', '.git' },
+  settings = {
+    python = {
+      analysis = {
+        typeCheckingMode = 'basic',
+        autoSearchPaths = true,
+        useLibraryCodeForTypes = true,
+      },
+    },
+  },
+})
+
+vim.lsp.config('ruff', {
+  cmd = { 'ruff', 'server' },
+  filetypes = { 'python' },
+  root_markers = { 'pyproject.toml', 'ruff.toml', '.ruff.toml', '.git' },
+})
+
+vim.lsp.enable({ 'pyright', 'ruff' })
+
 return { capabilities = capabilities }
