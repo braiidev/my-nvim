@@ -1,2 +1,4 @@
 .data/
 .state/
+
+/bin/lua-language-server/

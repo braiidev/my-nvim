@@ -33,6 +33,11 @@ problema a resolver, pieza por pieza.
   `yaml-language-server` 2.0.0 y `@taplo/cli` 0.7.0 (`~/.npm-global/bin`,
   `npm -g` el 2026-12-25; `taplo --version` reporta 0.9.0; `typescript` 6.0.2
   ya estaba) — LSP de JS/TS, web, bash, YAML y TOML (P4/A4.0b).
+- LuaLS 3.19.4 prebuilt oficial linux-x64 (`bin/lua-language-server/` dentro
+  del sandbox, gitignorado en `.gitignore`; tar
+  `lua-language-server-3.19.4-linux-x64.tar.gz` sha256
+  `a43117ea…356a558`) — LSP real de Lua, sin el wrapper roto de `/usr/bin`
+  (P4/A4.0c). Ruta resuelta en config con `stdpath('config')`.
 
 Al promover el sandbox a `~/.config/nvim` o escribir `install.sh`, hay que
 chequear/instalar estas dependencias además de correr `vim.pack`.
@@ -297,10 +302,15 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
         `vscode-eslint-language-server` y `vscode-markdown-language-server`),
         exit 0; versiones `6.1.0 / 5.8.1 / 2.0.0 / taplo 0.9.0`, exit 0.
         Versiones registradas en Dependencias externas.
-  - [ ] A4.0c LuaLS real: descomprimir release 3.19.4 en
-        `_sandbox_/bin/lua-language-server/` (gitignorar; confirmar layout del
-        tar al instalar) → `bin/lua-language-server/bin/lua-language-server --version`
-        exit 0.
+  - [x] A4.0c LuaLS real: release oficial 3.19.4 linux-x64 descargado y
+        descomprimido en `_sandbox_/bin/lua-language-server/`; layout
+        confirmado `bin/lua-language-server` + `main.lua`/`script`/`meta`;
+        `/bin/lua-language-server/` agregado a `.gitignore` (no se toca
+        `/usr/bin/lua-language-server`) → PASS 2026-12-25:
+        `_sandbox_/bin/lua-language-server/bin/lua-language-server --version`
+        → `3.19.4`, exit 0; sha256 del tar
+        `a43117ea088ff99c5b312e57c2d491d5fe4d31c9014550778d95aee1e356a558`.
+        Versión registrada en Dependencias externas.
   - [ ] A4.1 esqueleto LSP + mapas: `lua/core/lsp.lua` con diagnósticos,
         capabilities y require desde `core/init.lua`; descomentar mapas `,l…` y
         `,fl`; `K`/`[d`/`]d` nativos → `maparg` de cada mapa + `:KeymapHelp`
