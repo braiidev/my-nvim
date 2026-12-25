@@ -69,4 +69,58 @@ vim.lsp.config('lua_ls', {
 
 vim.lsp.enable('lua_ls')
 
+-- Web, YAML, shell y TOML: html, cssls, emmet, yamlls, bashls, taplo.
+vim.lsp.config('html', {
+  cmd = { 'vscode-html-language-server', '--stdio' },
+  filetypes = { 'html' },
+  root_markers = { 'package.json', '.git' },
+  settings = {
+    html = { validate = { styles = true, scripts = true } },
+    css = { validate = true },
+    javascript = { validate = true },
+  },
+})
+
+vim.lsp.config('cssls', {
+  cmd = { 'vscode-css-language-server', '--stdio' },
+  filetypes = { 'css', 'scss', 'less' },
+  root_markers = { 'package.json', '.git' },
+  settings = {
+    css = { validate = true },
+    scss = { validate = true },
+    less = { validate = true },
+  },
+})
+
+vim.lsp.config('emmet_language_server', {
+  cmd = { 'emmet-language-server', '--stdio' },
+  filetypes = { 'html', 'css', 'javascriptreact', 'typescriptreact' },
+  root_markers = { 'package.json', '.git' },
+  init_options = { html = { options = { ['bem.enabled'] = true } } },
+})
+
+vim.lsp.config('yamlls', {
+  cmd = { 'yaml-language-server', '--stdio' },
+  filetypes = { 'yaml', 'yml' },
+  root_markers = { '.git', 'package.json', 'pyproject.toml' },
+  settings = {
+    yaml = { validate = true, schemaStore = { enable = false } },
+    redhat = { telemetry = { enabled = false } },
+  },
+})
+
+vim.lsp.config('bashls', {
+  cmd = { 'bash-language-server', 'start' },
+  filetypes = { 'sh', 'bash' },
+  root_markers = { '.git', '.shellcheckrc' },
+})
+
+vim.lsp.config('taplo', {
+  cmd = { 'taplo', 'lsp', 'stdio' },
+  filetypes = { 'toml' },
+  root_markers = { '.git', 'taplo.toml', '.taplo.toml' },
+})
+
+vim.lsp.enable({ 'html', 'cssls', 'emmet_language_server', 'yamlls', 'bashls', 'taplo' })
+
 return { capabilities = capabilities }

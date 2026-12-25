@@ -73,7 +73,7 @@ Verificación: `pyright --version` → `pyright 1.1.414`;
 Alternativa sin uv: `pipx install pyright==1.1.414` y
 `pipx install ruff==0.17.8`.
 
-### 3. JS/TS, web, shell, YAML, TOML y emmet (npm global)
+### 3. JS/TS, web, shell, YAML y emmet (npm global)
 
 Paquetes instalados en esta máquina (`~/.npm-global/bin`) y necesarios en una
 nueva:
@@ -85,7 +85,6 @@ npm install -g \
   vscode-langservers-extracted@4.10.0 \
   bash-language-server@5.8.1 \
   yaml-language-server@2.0.0 \
-  @taplo/cli@0.7.0 \
   @olrtg/emmet-language-server@2.8.0
 ```
 
@@ -94,10 +93,11 @@ npm install -g \
 - `vscode-langservers-extracted` — binarios `vscode-html-language-server`,
   `vscode-css-language-server`, `vscode-json-language-server` (y eslint/markdown
   instalados pero no habilitados en P4).
-- `bash-language-server` — LSP bash (`bash-language-server start`).
+- `bash-language-server` — LSP bash (`bash-language-server start`). Engancha
+  sin `shellcheck`, pero no publica diagnósticos hasta tener `shellcheck`
+  instalado (no forma parte de las instalaciones aprobadas de P4; ver
+  Siguientes).
 - `yaml-language-server` — LSP YAML (2.0.0).
-- `@taplo/cli` 0.7.0 — TOML; `taplo --version` reporta `taplo 0.9.0`, LSP con
-  `taplo lsp stdio`.
 - `@olrtg/emmet-language-server` 2.8.0 — emmet HTML/CSS/JSX/TSX; ya estaba en
   esta máquina (se instala aparte de A4.0b).
 
@@ -105,7 +105,24 @@ Verificación: `command -v` de cada binario de la lista del chequeo rápido.
 Riesgo de portabilidad: nombres/versiones npm pueden cambiar; fijar al
 construir el `install.sh`.
 
-### 4. Lua: `lua-language-server` 3.19.4 real (prebuilt oficial)
+### 4. TOML: `taplo` 0.10.0 oficial (prebuilt, LSP incluido)
+
+`@taplo/cli` 0.7.0 de npm se descartó en A4.5: su `taplo --version` reporta
+0.9.0 pero el binario **no trae LSP** (`taplo lsp stdio` falla con `the LSP is
+not part of this build`). Se usa el release oficial 0.10.0 en `~/.local/bin`:
+
+```bash
+curl -fL -o /tmp/taplo.gz \
+  https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-linux-x86_64.gz
+gunzip -c /tmp/taplo.gz > ~/.local/bin/taplo && chmod +x ~/.local/bin/taplo
+# binario desempaquetado: sha256 dad2faf6377d2daa4f4fabf459fe7ccfb98a5448f0d4bca8270ca9acb0409bfe
+taplo --version   # taplo 0.10.0; soporta `taplo lsp stdio`
+```
+
+En una máquina nueva, verificar que `~/.local/bin` esté antes que
+`~/.npm-global/bin` en `PATH` (o no instalar `@taplo/cli`, que queda tapado).
+
+### 5. Lua: `lua-language-server` 3.19.4 real (prebuilt oficial)
 
 No se usa `/usr/bin/lua-language-server` (wrapper roto en esta máquina) ni se
 toca; se instala dentro del repo, gitignorado en `.gitignore`:
@@ -126,13 +143,13 @@ El layout del tar es `bin/lua-language-server`, `main.lua`, `script/`, `meta/`
 y la config resuelve el binario con `vim.fn.stdpath('config')` (sin ruta de
 máquina). En el sandbox `CONFIG` es la raíz de `_sandbox_/`.
 
-### 5. Qué NO instala `install.sh` (por diseño)
+### 6. Qué NO instala `install.sh` (por diseño)
 
 - Plugins de nvim: los baja `vim.pack` desde `nvim-pack-lock.json`.
 - Paquetes del proyecto (p. ej. `flask`): se instalan en el entorno de cada
   proyecto, no son dependencia global del editor.
-- `shfmt`/`stylua` (formato bash/Lua), eslint LSP y markdown LSP: fuera de P4
-  hasta OC aparte.
+- `shellcheck` (diagnóstico de bash), `shfmt`/`stylua` (formato bash/Lua),
+  eslint LSP y markdown LSP: fuera de P4 hasta OC aparte.
 
 Al promover el sandbox a `~/.config/nvim`, chequear/instalar estas
 dependencias y correr `vim.pack` (abrir nvim una vez) — eso será el `install.sh`
@@ -397,7 +414,9 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
         bash-language-server yaml-language-server taplo` (también
         `vscode-eslint-language-server` y `vscode-markdown-language-server`),
         exit 0; versiones `6.1.0 / 5.8.1 / 2.0.0 / taplo 0.9.0`, exit 0.
-        Versiones registradas en Dependencias externas.
+        Versiones registradas en Dependencias externas. Nota 2026-12-25:
+        `@taplo/cli` se desinstaló en A4.5 porque su taplo 0.9.0 no trae LSP;
+        lo reemplaza el binario oficial taplo 0.10.0 en `~/.local/bin`.
   - [x] A4.0c LuaLS real: release oficial 3.19.4 linux-x64 descargado y
         descomprimido en `_sandbox_/bin/lua-language-server/`; layout
         confirmado `bin/lua-language-server` + `main.lua`/`script`/`meta`;
@@ -466,10 +485,25 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
         cliente dentro de `_sandbox_/bin/`); regresiones A4.1/A4.2/A4.3
         `RESULT=PASS` y `welcome=true ff=2 TSInstall=2 BlinkCmp=2
         RenderMarkdown=2 keymap_e=true help_m=true`, exit 0.
-  - [ ] A4.5 Web/shell/datos: `html`, `cssls`, `emmet_language_server` (ya
-        instalado), `yaml-language-server`, `bashls`, `taplo` (`taplo lsp stdio`)
-        → clientes esperados adjuntos en `.html/.css/.yaml/.sh/.toml` + emmet en
-        html y ≥1 diagnóstico en muestras inválidas, exit 0.
+  - [x] A4.5 Web/shell/datos: `html`, `cssls` (settings css/scss/less
+        validate), `emmet_language_server` (ya instalado), `yamlls`,
+        `bashls` y `taplo` (`taplo lsp stdio`) en `core/lsp.lua` → PASS
+        2026-12-25 (`nvim --headless -S /tmp/opencode/p45_test.lua`, proyecto
+        `/tmp/opencode/p45proj` con package.json): `OK muestra.html_html`,
+        `OK muestra.html_emmet_language_server`, `OK muestra.html_diagnostico
+        n=1 css-propertyvalueexpected` (CSS embebido en `<style>`),
+        `OK estilo.css_cssls`, `OK estilo.css_diagnostico n=1
+        css-propertyvalueexpected`, `OK config.yaml_yamlls`, `OK
+        config.yaml_diagnostico n=2`, `OK script.sh_bashls`,
+        `OK config.toml_taplo`, `OK config.toml_diagnostico n=1`, `RESULT=PASS`,
+        exit 0. Desvíos: `@taplo/cli` 0.7.0 no trae LSP → desinstalado y
+        reemplazado por binario oficial taplo 0.10.0 en `~/.local/bin` (docs
+        actualizadas); `shellcheck` no está instalado (no estaba en las
+        instalaciones aprobadas) → bashls engancha pero no publica
+        diagnósticos; html-ls valida estilos/scripts embebidos, no sintaxis
+        HTML. Regresiones A4.1/A4.2/A4.3/A4.4 `RESULT=PASS` y `welcome=true
+        ff=2 TSInstall=2 BlinkCmp=2 RenderMarkdown=2 keymap_e=true help_m=true`,
+        exit 0.
   - [ ] A4.6 formato al guardar: autocmd `BufWritePre` que formatea vía LSP si
         hay cliente con `textDocument/formatting`; `.py` y `.js` desordenados +
         `.json/.yaml/.toml` desordenados → `:w` headless los formatea (ruff /
