@@ -354,7 +354,7 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
     `welcome=true ff=2 TSInstall=2 BlinkCmp=2 RenderMarkdown=2 keymap_e=true
     help_m=true`, exit 0."
 
-### P4 — Inteligencia de lenguaje (LSP), lint y formato (plan propuesto 2026-12-25, pendiente de aprobación)
+### P4 — Inteligencia de lenguaje (LSP), lint y formato (aprobado y completado 2026-12-25)
 - Necesito por lenguaje: diagnóstico en el editor, ir a definición, referencias,
   renombrar, hover y code-actions; más formato al guardar en el lenguaje del buffer.
 - Ayuda contextual al escribir (el caso `from flask import F`): al tipear el
@@ -550,17 +550,117 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
   tocar `/usr/bin/lua-language-server`.
 - En pausa: sin OK a este plan y a las instalaciones no se ejecuta A4.0a.
 
+### P5 — Instalación, bootstrap de Neovim y promoción (`install.sh`)
+Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
+(`origin` ya configurado en `_sandbox_`; `mynvim` viejo no se toca).
+
+- Resultado: `curl -fsSL https://raw.githubusercontent.com/braiidev/my-nvim/main/install.sh | sh`
+  instala desde cero en Ubuntu 26.04 x86_64, Alpine 3.23 i686 (`n150`) y
+  Termux 0.118 aarch64: repo, Neovim ≥0.12, dependencias de sistema (con
+  prompt), dependencias de usuario, LSPs, plugins y parsers. En esta máquina
+  promueve `_sandbox_` → `~/.config/nvim` con el mismo camino.
+- Matriz verificada por sondeo SSH (A5.0, 2026-12-25):
+  - Ubuntu 26.04 x86_64: `apt` trae nvim 0.11.6 (<0.12) → fallback tar
+    oficial Neovim v0.13.0 en `~/.local/opt/nvim` + symlink `~/.local/bin/nvim`.
+  - Alpine 3.23.8 i686 (`n150`, `doas` pide password): nvim 0.11.7 en v3.23;
+    edge community x86 trae `neovim-0.12.2-r1` y `tree-sitter-0.27.1-r0`
+    (`libtree-sitter.so.0.27`). Probado en `/tmp`: extrayendo ambos APKs en
+    user-space con `LD_LIBRARY_PATH`, `NVIM v0.12.2` corre sin tocar el sistema.
+    `apk` v3.23 tiene nodejs 24.24, npm 11.11, build-base, uv 0.10.2, fzf,
+    rg, tar, tree-sitter-cli 0.25.10, taplo 0.10.0, LuaLS 3.15.0, ruff 0.14.6;
+    pyright no está → npm global.
+  - Termux 0.118.3 aarch64: nvim 0.12.6 ya instalado (candidato 0.13.0-1),
+    sin sudo; `pkg` tiene fzf 0.76, uv 0.14, tree-sitter 0.27.3, taplo
+    0.10.0-3, LuaLS 3.19.4, ruff 0.17.8; pyright no → npm global.
+    Node 24.18/npm 12.2/python 3.14/clang/make ya presentes.
+- `install.sh` en `sh` POSIX (Alpine/Termux/Ubuntu), no bash:
+  - `CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/${NVIM_APPNAME:-nvim}"`.
+    Modo local si el script está en un checkout; modo piped (`curl | sh`)
+    clona `BDEV_REPO_URL` (default `https://github.com/braiidev/my-nvim.git`,
+    override `file://` para tests) rama `main`. Target existente: clone nuestro
+    → `fetch` + `merge --ff-only`; directorio ajeno/no vacío → aborta sin
+    tocarlo; vacío → clona.
+  - Detección plataforma/arquitectura; falla claro en combinación no soportada.
+  - Preflight de sistema: arma lista de paquetes faltantes; muestra
+    `Hay que instalar: A B C D E`; si hay sudo/doas avisa; pregunta por
+    `/dev/tty` (porque el pipe ocupa stdin). Sí → `sudo apt-get` /
+    `doas apk` o `sudo apk` / `pkg install`; no o sin TTY → imprime comandos
+    exactos y sale 1. No usa sudo en Termux.
+  - `nvim` ≥0.12: si existe y cumple, no reinstala; si falta o es <0.12,
+    instala fallback por plataforma (Ubuntu tar oficial 0.13.0; Alpine APKs
+    edge 0.12.2 + libtree-sitter; Termux `pkg install neovim`).
+  - Dependencias user-space idempotentes: Ubuntu/glibc con pins de
+    Dependencias externas (tree-sitter 0.27.3, uv + pyright 1.1.414/ruff
+    0.17.8, npm globales, taplo 0.10.0, LuaLS 3.19.4 con sha256); Alpine/Termux
+    usan paquetes nativos para taplo/LuaLS/ruff/tree-sitter y npm global
+    (`~/.npm-global`) para pyright 1.1.414 + LSPs web. `core/lsp.lua`: `lua_ls`
+    usa `$CONFIG/bin/...` si existe; si no, `lua-language-server` del PATH.
+  - `PATH` del script incluye `~/.local/bin` y `~/.npm-global/bin`; si la
+    shell del usuario no los tiene, imprime el `export PATH=...` sin editar
+    `.bashrc`. `--help` documenta uso.
+  - Bootstrap plugins/parsers: `nvim --headless` (una vez) para que `vim.pack`
+    baje los 4 plugins fijados y treesitter instale los 13 parsers.
+  - Chequeo final: binarios/versiones, nvim ≥0.12 y smoke headless
+    (`welcome`, `ff`, `TSInstall`, `BlinkCmp`, `RenderMarkdown`, `keymap_e`,
+    `help_m`); segunda pasada idempotente.
+- Átomos:
+  - [x] A5.1 `install.sh` base POSIX: `--help`, detección plataforma/arch,
+    resolución `CONFIG`, modos local/piped con clone/update/guardas,
+    preflight + lista de paquetes de sistema + prompt `/dev/tty` (sudo/doas/pkg;
+    sí instala, no/sin TTY imprime comandos y sale 1), PATH/aviso → PASS
+    2026-12-25 (`sh /tmp/opencode/p51_test.sh`, exit 0): `A exit=0` clone
+    fresco desde `file://` head `761675b`, `Plataforma: ubuntu/x86_64`,
+    `Neovim: NVIM v0.13.0 (OK >= 0.12)`, aviso `export PATH=`; `B exit=0`
+    segunda pasada `Actualizando ... (ff-only)` + `Already up to date.`;
+    `C exit=0` ff real `Updating bf98dc9..200e7d7 Fast-forward`; `D exit=1`
+    directorio ajeno intacto (`no lo toco`); `E exit=1` sin fzf y sin TTY:
+    `Hay que instalar: fzf`, `Aviso: se necesita SUDO`, `Sin TTY`,
+    `sudo apt-get update` + `sudo apt-get install -y fzf`, sin clonar;
+    `F exit=0` modo local clona desde checkout y mismo dir `sin clone/update`;
+    `RESULT=PASS`, exit 0.
+  - [ ] A5.2 Ubuntu: fallback nvim 0.13.0 oficial + deps user-space con
+    pins/sha256 + `core/lsp.lua` LuaLS desde PATH si no está en `$CONFIG/bin`
+    → PASS en HOME/XDG temporal limpio: `nvim --version` 0.13.0, chequeo de
+    binarios sin `FALTA:`, segunda pasada no reinstala.
+  - [ ] A5.3 Bootstrap: `nvim --headless` para plugins/parsers + chequeo final
+    + README y Dependencias externas con matriz por plataforma → PASS en HOME
+    temporal Ubuntu: plugins en revs de `nvim-pack-lock.json`, 13 parsers,
+    smoke `welcome/ff/TSInstall/BlinkCmp/RenderMarkdown/keymap_e/help_m` OK,
+    segunda pasada idempotente.
+  - [ ] A5.4 Alpine (`n150`): backend `doas apk` + nvim 0.12.2 edge bundle +
+    npm pyright/LSPs + LuaLS/taplo/ruff/tree-sitter de apk → PASS en `n150`
+    con prueba real (la parte `doas` la aprueba el usuario con password).
+  - [ ] A5.5 Termux (`termux` por SSH): backend `pkg` sin sudo + npm
+    pyright/LSPs + LuaLS/taplo/ruff/tree-sitter/fzf de pkg → PASS real en
+    Termux.
+  - [ ] A5.6 Publicar commits en `origin/main` + promover esta máquina con
+    `curl .../main/install.sh | sh` real + verificar sin variables sandbox
+    (`~/.config/nvim`, nvim 0.13, plugins, LSP pyright/ruff, smoke) + prueba
+    UI del usuario. Dejar `_sandbox_` intacto.
+- Presupuesto P5: A5.1 25–40 min; A5.2 35–55; A5.3 25–40; A5.4 30–50;
+  A5.5 25–40; A5.6 20–35 → **≈2,5–4,5 h** + descargas y pruebas en máquinas.
+- Riesgos: URLs de APKs edge fijadas pueden cambiar de versión (si desaparecen,
+  actualizar pin); tree-sitter-cli 0.25.10 de Alpine con nvim 0.12.2 a validar
+  en A5.4; `doas` de `n150` pide password (lo escribe el usuario); npm global
+  en Alpine/Termux con prefix `~/.npm-global`; descargas repetidas si se corta
+  la red.
+- No incluye: `shellcheck`, `shfmt`, eslint/markdown LSP, paquetes de proyecto,
+  editar `.bashrc`, actualizar Alpine a edge, tocar `mynvim` viejo, IA.
+- A6 (gestor dentro de la config): alcance a definir aparte; no se mezcla con
+  P5 (por ahora `vim.pack` sigue siendo el gestor de plugins).
+
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados
   se abre la fase IA (OC-3 diferida a M6.2; el split con `opencode` queda como
   fase posterior a eso). Nada de IA antes.
 - Debug/DAP (M5 del plano), runner de tests, ghost-text IA.
-- Promover el sandbox a `~/.config/nvim`: molécula final aparte, con OK explícito.
+- Promover el sandbox a `~/.config/nvim`: P5 (aprobado 2026-12-25).
 
 ## Decisiones cerradas
 
 - Base limpia en `_sandbox_/`; de `_keys/` solo ideas de `PLUGINS.md`, sin su manager.
-- Gestor: `vim.pack` nativo. Solo esta máquina (nvim 0.13), sin compat 0.11.
+- Gestor: `vim.pack` nativo. Requiere nvim ≥0.12; P5 soporta Ubuntu 26.04
+  x86_64, Alpine 3.23 i686 y Termux arm64.
 - Alcance candidato: núcleo **M0–M4** del plano (arranque, estética/ayuda,
   navegación, edición, LSP/lint/formato).
 - Tema: solo flatline (OC-1 cerrada). IA: chat diferido (OC-3 diferida).
