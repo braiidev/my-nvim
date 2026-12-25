@@ -25,6 +25,9 @@ problema a resolver, pieza por pieza.
 - `tree-sitter` CLI ≥ 0.26.1 (0.27.3 [verificado], `~/.local/bin/tree-sitter`,
   prebuilt oficial `tree-sitter-linux-x64.gz`) — compila los parsers de
   `nvim-treesitter` `main` en P3.1; también requiere `cc`/`make`/`curl`/`tar`.
+- `pyright` 1.1.414 y `ruff` 0.17.8 (`~/.local/bin`, instalados con
+  `uv tool install` el 2026-12-25 porque `pip3 --user` está bloqueado por
+  PEP 668 en Python 3.14) — LSP, diagnóstico y formato de Python (P4/A4.0a).
 
 Al promover el sandbox a `~/.config/nvim` o escribir `install.sh`, hay que
 chequear/instalar estas dependencias además de correr `vim.pack`.
@@ -227,23 +230,108 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
     `welcome=true ff=2 TSInstall=2 BlinkCmp=2 RenderMarkdown=2 keymap_e=true
     help_m=true`, exit 0."
 
-### P4 — Inteligencia de lenguaje (LSP), lint y formato
+### P4 — Inteligencia de lenguaje (LSP), lint y formato (plan propuesto 2026-12-25, pendiente de aprobación)
 - Necesito por lenguaje: diagnóstico en el editor, ir a definición, referencias,
   renombrar, hover y code-actions; más formato al guardar en el lenguaje del buffer.
 - Ayuda contextual al escribir (el caso `from flask import F`): al tipear el
   import, la ayuda/completion muestra lo que el paquete instalado exporta.
   Requiere servidor LSP + el paquete instalado en el entorno del proyecto;
   sin el paquete, el servidor no puede resolver el import (no es magia del editor).
-- Estado real de binarios `[verificado]`:
-  - Python: falta todo — ni `pyright` ni `ruff` en PATH.
-  - JS/TS: falta `typescript-language-server`; sí hay `eslint` y `prettier`.
-  - Lua: `/usr/bin/lua-language-server` es un wrapper roto (exit 127, apunta a
-    una ruta de la config vieja que no existe).
-  - Web: faltan servidores de HTML/CSS; sí hay `emmet-language-server`;
-    falta `bash-language-server`.
-- **Instalaciones NO autorizadas** (decisión 2026-12-22): acá solo queda el
-  inventario de qué falta por pieza. Cada instalación se decide y se presupuesta
-  al descomponer su pieza, no antes.
+- Estado real de binarios `[verificado 2026-12-25]`:
+  - Python: faltan `pyright` y `ruff` (PyPI: 1.1.414 / 0.17.8; Python 3.14.4,
+    node 23.11).
+  - JS/TS: falta `typescript-language-server` (npm 6.1.0; `typescript` 6.0.2 ya
+    está global); `eslint` y `prettier` 3.5.3 presentes pero no se usan como LSP
+    en esta pieza.
+  - Lua: `/usr/bin/lua-language-server` sigue roto (wrapper a ruta inexistente);
+    release oficial 3.19.4 `lua-language-server-3.19.4-linux-x64.tar.gz` disponible.
+  - Web/shell/datos: falta `vscode-langservers-extracted` (4.10.0: html, css,
+    json, markdown), `bash-language-server` (5.8.1), `yaml-language-server`
+    (2.0.0), `@taplo/cli` (0.7.0, TOML); `emmet-language-server` 2.8.0 ya está.
+  - Ausentes y **no** se instalan sin OC aparte: `eslint` LSP, markdown LSP,
+    `shfmt` (formato bash), `stylua` (formato Lua), `nvim-lspconfig`.
+- Decisiones propuestas (pendientes de aprobación):
+  - **LSP nativo sin `nvim-lspconfig`**: `vim.lsp.config` + `vim.lsp.enable`
+    (probado `[verificado]`: registra config y habilita sin plugin) en
+    `lua/core/lsp.lua`; capabilities con soporte de snippets para blink.cmp;
+    `vim.diagnostic.config` con virtual_text/signs/underline. `K` hover y
+    `[d`/`]d` nativos se conservan; se descomentan los mapas `,ld/lD/li/lt/lR/
+    lr/la/lf/lx` y `,fl` (símbolos, fzf-lua) ahora que hay LSP.
+  - **Formato al guardar nativo por LSP** (`BufWritePre` → `vim.lsp.buf.format`
+    sólo si algún cliente del buffer anuncia `textDocument/formatting`, timeout):
+    ruff en Python; ts_ls en JS/JSX/TS/TSX; html/css/json/yaml/taplo en su ft.
+    Sin `conform.nvim` ni prettier CLI nuevo. Bash y Lua quedan sin formateador
+    automático (shfmt/stylua ausentes): guardar ahí no debe fallar ni cambiar el
+    archivo. Si preferís `conform.nvim` + prettier como decía `PLAN.md`, hay que
+    decirlo antes de A4.6 (suma 1 plugin y ~15–30 min).
+  - **Instalaciones** (requieren OK explícito; no se toca `/usr/bin/`):
+    `pip3 install --user pyright==1.1.414 ruff==0.17.8`;
+    `npm install -g typescript-language-server@6.1.0 vscode-langservers-extracted@4.10.0 bash-language-server@5.8.1 yaml-language-server@2.0.0 @taplo/cli@0.7.0`;
+    LuaLS 3.19.4 prebuilt en `_sandbox_/bin/lua-language-server/` (gitignorado,
+    ruta resuelta con `stdpath('config')`, sin ruta de máquina).
+  - **Alcance**: Python, JS/TS/TSX, Lua, HTML, CSS, JSON, YAML, TOML y bash.
+    Markdown sigue sólo con render-markdown (sin LSP); eslint LSP y formato
+    bash/Lua van a `Siguientes`. `from flask import F` se probará con un módulo
+    local del proyecto de prueba; no se instala flask.
+- Átomos (un commit + PASS + `Verify:` cada uno; ninguno ejecutado aún):
+  - [x] A4.0a Python: `pyright` + `ruff` instalados con
+        `uv tool install pyright==1.1.414` y `uv tool install ruff==0.17.8`
+        (desvío del `pip3 --user` aprobado: PEP 668 lo bloquea; uv ya estaba
+        en `~/.local/bin` y aísla en `~/.local/share/uv/tools`) → PASS
+        2026-12-25: `pyright 1.1.414` exit 0, `ruff 0.17.8` exit 0; ambos en
+        `~/.local/bin` (también `pyright-langserver`). Versiones registradas
+        en Dependencias externas.
+  - [ ] A4.0b Node (npm): instalar paquetes del bloque de Decisiones →
+        `command -v typescript-language-server vscode-html-language-server vscode-css-language-server vscode-json-language-server bash-language-server yaml-language-server taplo`
+        exit 0; versiones reales a Dependencias externas.
+  - [ ] A4.0c LuaLS real: descomprimir release 3.19.4 en
+        `_sandbox_/bin/lua-language-server/` (gitignorar; confirmar layout del
+        tar al instalar) → `bin/lua-language-server/bin/lua-language-server --version`
+        exit 0.
+  - [ ] A4.1 esqueleto LSP + mapas: `lua/core/lsp.lua` con diagnósticos,
+        capabilities y require desde `core/init.lua`; descomentar mapas `,l…` y
+        `,fl`; `K`/`[d`/`]d` nativos → `maparg` de cada mapa + `:KeymapHelp`
+        lista LSP y `Buscar: símbolos`; exit 0.
+  - [ ] A4.2 Python: configs `pyright` (root markers pyproject.toml,
+        pyrightconfig.json, requirements.txt, .git; typeCheckingMode basic) y
+        `ruff` (`ruff server`); sobre `.py` real con variable indefinida →
+        clientes `{pyright,ruff}` adjuntos y ≥1 diagnóstico, exit 0.
+  - [ ] A4.3 JS/TS/JSON: `ts_ls` (JS/JSX/TS/TSX; root markers package.json,
+        tsconfig.json, jsconfig.json, .git) y `vscode-json` (json/jsonc) →
+        clientes `ts_ls` y `jsonls` adjuntos + ≥1 diagnóstico en `.ts` y en
+        `.json` inválido, exit 0.
+  - [ ] A4.4 Lua dogfood: `lua_ls` con cmd al binario del sandbox y root
+        markers `.luarc.json`/`.git` → adjunto al `init.lua` del sandbox con
+        cmd dentro de `_sandbox_/bin/` y ≥1 diagnóstico en `.lua` con error, exit 0.
+  - [ ] A4.5 Web/shell/datos: `html`, `cssls`, `emmet_language_server` (ya
+        instalado), `yaml-language-server`, `bashls`, `taplo` (`taplo lsp stdio`)
+        → clientes esperados adjuntos en `.html/.css/.yaml/.sh/.toml` + emmet en
+        html y ≥1 diagnóstico en muestras inválidas, exit 0.
+  - [ ] A4.6 formato al guardar: autocmd `BufWritePre` que formatea vía LSP si
+        hay cliente con `textDocument/formatting`; `.py` y `.js` desordenados +
+        `.json/.yaml/.toml` desordenados → `:w` headless los formatea (ruff /
+        ts_ls / servidores respectivos); `.sh` y `.lua` guardan sin error ni
+        cambio, exit 0.
+  - [ ] A4.7 navegación real: `.py` con `def saludar` + llamada `saludar()` →
+        `,ld` salta a la definición, `K` abre hover con contenido, `,lx` llena
+        loclist, `[d`/`]d` navegan y `,fl` invoca fzf-lua `lsp_document_symbols`
+        sin error; exit 0. Regresiones P0–P3 (`welcome`, `ff`, `TSInstall`,
+        `BlinkCmp`, `RenderMarkdown`, `keymap_e`, `help`) exit 0. Prueba UI del
+        usuario.
+- Presupuesto P4 (rangos, red puede estirar): A4.0a/b/c instalaciones 30–60
+  min; A4.1 15–25; A4.2 20–35; A4.3 20–35; A4.4 15–25; A4.5 30–45; A4.6 20–35;
+  A4.7 20–35 → **≈3–5 h** (el plano original daba 2–4 h para M4; se avisa si
+  descargas/paquetes lo estiran).
+- Riesgos: ruedas pyright/ruff en Python 3.14 (pyright usa node 23 ya presente);
+  layout del tar de LuaLS; `yaml-language-server`/`@taplo/cli` en npm 11/node 23;
+  doble diagnóstico pyright+ruff en Python (conviven; si molesta, se filtra al
+  construir A4.2); los servidores usan el entorno del proyecto (sin flask
+  instalado no hay magia en `from flask import F`); Lua/bashes sin formateador
+  automático hasta decidir stylua/shfmt.
+- No incluye: `nvim-lspconfig`, `conform.nvim` (salvo que lo pidas en A4.6),
+  eslint LSP, markdown LSP, shfmt, stylua, instalar paquetes de proyecto,
+  tocar `/usr/bin/lua-language-server`.
+- En pausa: sin OK a este plan y a las instalaciones no se ejecuta A4.0a.
 
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados
