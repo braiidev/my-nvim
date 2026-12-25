@@ -55,8 +55,10 @@ vim.lsp.config('jsonls', {
 
 vim.lsp.enable({ 'ts_ls', 'jsonls' })
 
--- Lua: binario real dentro de esta config (gitignorado), no /usr/bin.
-local luals = vim.fn.stdpath('config') .. '/bin/lua-language-server/bin/lua-language-server'
+-- Lua: binario real dentro de esta config si existe (gitignorado); si no, PATH
+-- (paquete nativo en Alpine/Termux). No se usa /usr/bin/lua-language-server roto.
+local bundled_luals = vim.fn.stdpath('config') .. '/bin/lua-language-server/bin/lua-language-server'
+local luals = vim.fn.executable(bundled_luals) == 1 and bundled_luals or 'lua-language-server'
 vim.lsp.config('lua_ls', {
   cmd = { luals },
   filetypes = { 'lua' },

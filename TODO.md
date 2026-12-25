@@ -618,10 +618,20 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
     `sudo apt-get update` + `sudo apt-get install -y fzf`, sin clonar;
     `F exit=0` modo local clona desde checkout y mismo dir `sin clone/update`;
     `RESULT=PASS`, exit 0.
-  - [ ] A5.2 Ubuntu: fallback nvim 0.13.0 oficial + deps user-space con
+  - [x] A5.2 Ubuntu: fallback nvim 0.13.0 oficial + deps user-space con
     pins/sha256 + `core/lsp.lua` LuaLS desde PATH si no está en `$CONFIG/bin`
-    → PASS en HOME/XDG temporal limpio: `nvim --version` 0.13.0, chequeo de
-    binarios sin `FALTA:`, segunda pasada no reinstala.
+    → PASS 2026-12-25 (`sh /tmp/opencode/p52_test.sh`, exit 0): `PASO1 exit=0`
+    en HOME/XDG temporal limpio sin nvim/uv/taplo del host; `Clonando
+    file://...`, `Instalando Neovim 0.13.0`, tree-sitter 0.27.3, uv 0.11.16,
+    pyright 1.1.414 + ruff 0.17.8 con `UV_TOOL_BIN_DIR=$LOCAL_BIN`, 6 paquetes
+    npm con `--prefix ~/.npm-global`, taplo 0.10.0, lua-language-server 3.19.4
+    en `$CONFIG/bin`, `Chequeo de binarios: OK`, sin `FALTA:`; `PASO2 exit=0`
+    `Actualizando ... Already up to date`, sin `Instalando`/`Clonando`,
+    sha256 de binarios sin cambios; `lsp_sin_bundled=[lua-language-server]` y
+    `lsp_con_bundled=[.../bin/lua-language-server/bin/lua-language-server]`,
+    `RESULT=PASS`. Pins sha256: nvim tar `c5729f72...`, tree-sitter gz
+    `7e274922...`, uv tar `74947fe2...`, taplo gz `8fe196b8...`, LuaLS tar
+    `a43117ea...`; versiones npm fijadas en install.sh.
   - [ ] A5.3 Bootstrap: `nvim --headless` para plugins/parsers + chequeo final
     + README y Dependencias externas con matriz por plataforma → PASS en HOME
     temporal Ubuntu: plugins en revs de `nvim-pack-lock.json`, 13 parsers,

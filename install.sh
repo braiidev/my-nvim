@@ -11,6 +11,61 @@ LOCAL_BIN="$HOME/.local/bin"
 NPM_BIN="$HOME/.npm-global/bin"
 ORIG_PATH="${PATH:-}"
 
+NVIM_VERSION=0.13.0
+NVIM_URL="https://github.com/neovim/neovim/releases/download/v${NVIM_VERSION}/nvim-linux-x86_64.tar.gz"
+NVIM_TAR_SHA=c5729f72f4e1928b5a986237f6b9e0751471724734389c3d6110dab857a805a0
+
+TREE_SITTER_VERSION=0.27.3
+TREE_SITTER_URL="https://github.com/tree-sitter/tree-sitter/releases/download/v${TREE_SITTER_VERSION}/tree-sitter-linux-x64.gz"
+TREE_SITTER_GZ_SHA=7e2749220beb2aa6cfdde777b71539bd6dfbbcaf6ad5ecf5c2fe19eeeabb2c6e
+
+UV_VERSION=0.11.16
+UV_URL="https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-x86_64-unknown-linux-gnu.tar.gz"
+UV_TAR_SHA=74947fe2c03315cf07e82ab3acc703eddef01aba4d5232a98e4c6825ec116131
+
+TAPLO_VERSION=0.10.0
+TAPLO_URL="https://github.com/tamasfe/taplo/releases/download/${TAPLO_VERSION}/taplo-linux-x86_64.gz"
+TAPLO_GZ_SHA=8fe196b894ccf9072f98d4e1013a180306e17d244830b03986ee5e8eabeb6156
+
+LUAL_VERSION=3.19.4
+LUAL_URL="https://github.com/LuaLS/lua-language-server/releases/download/${LUAL_VERSION}/lua-language-server-${LUAL_VERSION}-linux-x64.tar.gz"
+LUAL_TAR_SHA=a43117ea088ff99c5b312e57c2d491d5fe4d31c9014550778d95aee1e356a558
+
+PYRIGHT_VERSION=1.1.414
+RUFF_VERSION=0.17.8
+
+TMP_CURRENT=""
+cleanup_tmp() {
+  if [ -n "$TMP_CURRENT" ]; then
+    rm -f "$TMP_CURRENT"
+    TMP_CURRENT=""
+  fi
+}
+trap cleanup_tmp EXIT HUP INT TERM
+
+fetch_tmp() {
+  cleanup_tmp
+  TMP_CURRENT=$(mktemp "${TMPDIR:-/tmp}/my-nvim.XXXXXX") || {
+    printf 'Error: mktemp falló.\n' >&2
+    exit 1
+  }
+  curl -fsSL --retry 2 -o "$TMP_CURRENT" "$1" || {
+    printf 'Error: descarga falló: %s\n' "$1" >&2
+    exit 1
+  }
+}
+
+verify_tmp_sha() {
+  printf '%s  %s\n' "$1" "$TMP_CURRENT" | sha256sum -c - >/dev/null 2>&1 || {
+    printf 'Error: sha256 no coincide para %s.\n' "$2" >&2
+    exit 1
+  }
+}
+
+refresh_cmd_cache() {
+  hash -r 2>/dev/null || true
+}
+
 usage() {
   cat <<'EOF'
 Uso:
@@ -298,17 +353,265 @@ nvim_ok() {
   [ "$NV_MINOR" -ge 12 ]
 }
 
-print_nvim_status() {
-  if ! have nvim; then
-    printf 'Neovim: no instalado (requiere >= 0.12)\n'
-    return 0
+install_nvim_ubuntu() {
+  printf 'Instalando Neovim %s (tar oficial) en %s...\n' "$NVIM_VERSION" "$HOME/.local/opt/nvim-linux-x86_64"
+  mkdir -p "$HOME/.local/opt" "$LOCAL_BIN" || {
+    printf 'Error: no se pudo crear %s o %s.\n' "$HOME/.local/opt" "$LOCAL_BIN" >&2
+    exit 1
+  }
+  fetch_tmp "$NVIM_URL"
+  verify_tmp_sha "$NVIM_TAR_SHA" "nvim-linux-x86_64.tar.gz"
+  XDIR=$(mktemp -d "$HOME/.local/opt/nvim.XXXXXX") || {
+    printf 'Error: mktemp falló.\n' >&2
+    exit 1
+  }
+  if ! tar xzf "$TMP_CURRENT" -C "$XDIR"; then
+    rm -rf "$XDIR"
+    printf 'Error: no se pudo extraer Neovim.\n' >&2
+    exit 1
   fi
-  NV_LINE=$(nvim --version 2>/dev/null | head -n 1)
+  cleanup_tmp
+  if [ ! -x "$XDIR/nvim-linux-x86_64/bin/nvim" ]; then
+    rm -rf "$XDIR"
+    printf 'Error: layout inesperado del tar de Neovim.\n' >&2
+    exit 1
+  fi
+  rm -rf "$HOME/.local/opt/nvim-linux-x86_64"
+  mv "$XDIR/nvim-linux-x86_64" "$HOME/.local/opt/nvim-linux-x86_64" || {
+    rm -rf "$XDIR"
+    printf 'Error: no se pudo mover Neovim a %s.\n' "$HOME/.local/opt/nvim-linux-x86_64" >&2
+    exit 1
+  }
+  rmdir "$XDIR" 2>/dev/null || true
+  ln -sf "$HOME/.local/opt/nvim-linux-x86_64/bin/nvim" "$LOCAL_BIN/nvim" || {
+    printf 'Error: no se pudo crear el symlink %s/nvim.\n' "$LOCAL_BIN" >&2
+    exit 1
+  }
+  refresh_cmd_cache
+}
+
+ensure_nvim() {
   if nvim_ok; then
     printf 'Neovim: %s (OK >= 0.12)\n' "$NV_LINE"
-  else
-    printf 'Neovim: %s (requiere >= 0.12)\n' "$NV_LINE"
+    return 0
   fi
+  case "$PLATFORM" in
+    ubuntu) install_nvim_ubuntu ;;
+    alpine)
+      printf 'Error: falta Neovim >= 0.12; fallback Alpine aún no implementado.\n' >&2
+      exit 1
+      ;;
+    termux)
+      printf 'Error: falta Neovim >= 0.12; instalá con: pkg install neovim\n' >&2
+      exit 1
+      ;;
+  esac
+  if ! nvim_ok; then
+    printf 'Error: Neovim no quedó en >= 0.12 tras instalar.\n' >&2
+    exit 1
+  fi
+  printf 'Neovim: %s (OK >= 0.12)\n' "$NV_LINE"
+}
+
+ensure_tree_sitter_ubuntu() {
+  TS_LINE=$(tree-sitter --version 2>/dev/null || true)
+  case "$TS_LINE" in
+    "tree-sitter $TREE_SITTER_VERSION"*) return 0 ;;
+  esac
+  printf 'Instalando tree-sitter %s en %s...\n' "$TREE_SITTER_VERSION" "$LOCAL_BIN/tree-sitter"
+  fetch_tmp "$TREE_SITTER_URL"
+  verify_tmp_sha "$TREE_SITTER_GZ_SHA" "tree-sitter-linux-x64.gz"
+  gzip -dc "$TMP_CURRENT" > "$LOCAL_BIN/tree-sitter.tmp" || {
+    cleanup_tmp
+    printf 'Error: no se pudo descomprimir tree-sitter.\n' >&2
+    exit 1
+  }
+  cleanup_tmp
+  chmod +x "$LOCAL_BIN/tree-sitter.tmp"
+  mv "$LOCAL_BIN/tree-sitter.tmp" "$LOCAL_BIN/tree-sitter"
+  refresh_cmd_cache
+}
+
+ensure_uv_ubuntu() {
+  UV_LINE=$(uv --version 2>/dev/null || true)
+  case "$UV_LINE" in
+    "uv $UV_VERSION"*) return 0 ;;
+  esac
+  printf 'Instalando uv %s en %s...\n' "$UV_VERSION" "$LOCAL_BIN/uv"
+  fetch_tmp "$UV_URL"
+  verify_tmp_sha "$UV_TAR_SHA" "uv-x86_64-unknown-linux-gnu.tar.gz"
+  XDIR=$(mktemp -d "$HOME/.local/opt/uv.XXXXXX") || {
+    printf 'Error: mktemp falló.\n' >&2
+    exit 1
+  }
+  if ! tar xzf "$TMP_CURRENT" -C "$XDIR"; then
+    rm -rf "$XDIR"
+    printf 'Error: no se pudo extraer uv.\n' >&2
+    exit 1
+  fi
+  cleanup_tmp
+  if [ ! -x "$XDIR/uv-x86_64-unknown-linux-gnu/uv" ]; then
+    rm -rf "$XDIR"
+    printf 'Error: layout inesperado del tar de uv.\n' >&2
+    exit 1
+  fi
+  cp "$XDIR/uv-x86_64-unknown-linux-gnu/uv" "$LOCAL_BIN/uv.tmp" || {
+    rm -rf "$XDIR"
+    printf 'Error: no se pudo copiar uv.\n' >&2
+    exit 1
+  }
+  chmod +x "$LOCAL_BIN/uv.tmp"
+  mv "$LOCAL_BIN/uv.tmp" "$LOCAL_BIN/uv"
+  rm -rf "$XDIR"
+  refresh_cmd_cache
+}
+
+ensure_pyright_ruff_ubuntu() {
+  PY_LINE=$(pyright --version 2>/dev/null || true)
+  if [ "$PY_LINE" != "pyright $PYRIGHT_VERSION" ] || ! have pyright-langserver; then
+    printf 'Instalando pyright %s con uv...\n' "$PYRIGHT_VERSION"
+    UV_TOOL_BIN_DIR="$LOCAL_BIN" uv tool install --force "pyright==$PYRIGHT_VERSION" || {
+      printf 'Error: uv tool install pyright falló.\n' >&2
+      exit 1
+    }
+    refresh_cmd_cache
+  fi
+  R_LINE=$(ruff --version 2>/dev/null || true)
+  if [ "$R_LINE" != "ruff $RUFF_VERSION" ]; then
+    printf 'Instalando ruff %s con uv...\n' "$RUFF_VERSION"
+    UV_TOOL_BIN_DIR="$LOCAL_BIN" uv tool install --force "ruff==$RUFF_VERSION" || {
+      printf 'Error: uv tool install ruff falló.\n' >&2
+      exit 1
+    }
+    refresh_cmd_cache
+  fi
+}
+
+ensure_npm_tools_ubuntu() {
+  NPM_MISSING=0
+  for b in tsc typescript-language-server vscode-html-language-server \
+    vscode-css-language-server vscode-json-language-server \
+    emmet-language-server bash-language-server yaml-language-server; do
+    if [ ! -x "$NPM_BIN/$b" ]; then
+      NPM_MISSING=1
+    fi
+  done
+  if [ "$NPM_MISSING" -eq 0 ]; then
+    return 0
+  fi
+  printf 'Instalando LSPs npm globales en %s...\n' "$NPM_BIN"
+  npm install -g --prefix "$HOME/.npm-global" \
+    typescript@6.0.2 \
+    typescript-language-server@6.1.0 \
+    vscode-langservers-extracted@4.10.0 \
+    bash-language-server@5.8.1 \
+    yaml-language-server@2.0.0 \
+    @olrtg/emmet-language-server@2.8.0 || {
+    printf 'Error: npm install falló.\n' >&2
+    exit 1
+  }
+  refresh_cmd_cache
+}
+
+ensure_taplo_ubuntu() {
+  TAPLO_LINE=$(taplo --version 2>/dev/null || true)
+  case "$TAPLO_LINE" in
+    "taplo $TAPLO_VERSION"*) return 0 ;;
+  esac
+  printf 'Instalando taplo %s en %s...\n' "$TAPLO_VERSION" "$LOCAL_BIN/taplo"
+  fetch_tmp "$TAPLO_URL"
+  verify_tmp_sha "$TAPLO_GZ_SHA" "taplo-linux-x86_64.gz"
+  gzip -dc "$TMP_CURRENT" > "$LOCAL_BIN/taplo.tmp" || {
+    cleanup_tmp
+    printf 'Error: no se pudo descomprimir taplo.\n' >&2
+    exit 1
+  }
+  cleanup_tmp
+  chmod +x "$LOCAL_BIN/taplo.tmp"
+  mv "$LOCAL_BIN/taplo.tmp" "$LOCAL_BIN/taplo"
+  refresh_cmd_cache
+}
+
+ensure_luals_ubuntu() {
+  LUAL_BIN="$CONFIG/bin/lua-language-server/bin/lua-language-server"
+  if [ -x "$LUAL_BIN" ] &&
+    [ "$("$LUAL_BIN" --version 2>/dev/null || true)" = "$LUAL_VERSION" ]; then
+    return 0
+  fi
+  printf 'Instalando lua-language-server %s en %s...\n' "$LUAL_VERSION" "$CONFIG/bin/lua-language-server"
+  mkdir -p "$CONFIG/bin" || {
+    printf 'Error: no se pudo crear %s/bin.\n' "$CONFIG" >&2
+    exit 1
+  }
+  fetch_tmp "$LUAL_URL"
+  verify_tmp_sha "$LUAL_TAR_SHA" "lua-language-server-$LUAL_VERSION.tar.gz"
+  XDIR=$(mktemp -d "$CONFIG/bin/luals.XXXXXX") || {
+    printf 'Error: mktemp falló.\n' >&2
+    exit 1
+  }
+  if ! tar xzf "$TMP_CURRENT" -C "$XDIR"; then
+    rm -rf "$XDIR"
+    printf 'Error: no se pudo extraer lua-language-server.\n' >&2
+    exit 1
+  fi
+  cleanup_tmp
+  if [ ! -x "$XDIR/bin/lua-language-server" ]; then
+    rm -rf "$XDIR"
+    printf 'Error: layout inesperado del tar de lua-language-server.\n' >&2
+    exit 1
+  fi
+  rm -rf "$CONFIG/bin/lua-language-server"
+  mv "$XDIR" "$CONFIG/bin/lua-language-server" || {
+    rm -rf "$XDIR"
+    printf 'Error: no se pudo mover lua-language-server.\n' >&2
+    exit 1
+  }
+}
+
+ensure_user_deps() {
+  mkdir -p "$LOCAL_BIN" "$NPM_BIN" "$HOME/.local/opt" "$CONFIG/bin" || {
+    printf 'Error: no se pudieron crear directorios de usuario.\n' >&2
+    exit 1
+  }
+  case "$PLATFORM" in
+    ubuntu)
+      ensure_tree_sitter_ubuntu
+      ensure_uv_ubuntu
+      ensure_pyright_ruff_ubuntu
+      ensure_npm_tools_ubuntu
+      ensure_taplo_ubuntu
+      ensure_luals_ubuntu
+      ;;
+    alpine|termux)
+      printf 'Error: dependencias de usuario aún no implementadas para %s.\n' "$PLATFORM" >&2
+      exit 1
+      ;;
+  esac
+  refresh_cmd_cache
+}
+
+verify_binaries() {
+  CHECK_FAIL=0
+  for b in nvim git curl tar cc make fzf rg tree-sitter uv \
+    pyright pyright-langserver ruff typescript-language-server \
+    vscode-html-language-server vscode-css-language-server \
+    vscode-json-language-server emmet-language-server \
+    bash-language-server yaml-language-server taplo; do
+    if ! have "$b"; then
+      printf 'FALTA: %s\n' "$b"
+      CHECK_FAIL=1
+    fi
+  done
+  if [ ! -x "$CONFIG/bin/lua-language-server/bin/lua-language-server" ] &&
+    ! have lua-language-server; then
+    printf 'FALTA: lua-language-server\n'
+    CHECK_FAIL=1
+  fi
+  if [ "$CHECK_FAIL" -ne 0 ]; then
+    printf 'Error: faltan binarios requeridos.\n' >&2
+    exit 1
+  fi
+  printf 'Chequeo de binarios: OK\n'
 }
 
 path_notice() {
@@ -353,9 +656,11 @@ main() {
     exit 1
   fi
   printf 'Config: %s\n' "$CONFIG"
-  print_nvim_status
+  ensure_nvim
+  ensure_user_deps
+  verify_binaries
   path_notice
-  printf 'Repo listo en %s\n' "$CONFIG"
+  printf 'Instalación lista en %s\n' "$CONFIG"
 }
 
 main "$@"
