@@ -453,9 +453,19 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
         codes=516`, `RESULT=PASS`, exit 0; regresiones A4.1 `RESULT=PASS`,
         A4.2 `RESULT=PASS` y `welcome=true ff=2 TSInstall=2 BlinkCmp=2
         RenderMarkdown=2 keymap_e=true help_m=true`, exit 0.
-  - [ ] A4.4 Lua dogfood: `lua_ls` con cmd al binario del sandbox y root
-        markers `.luarc.json`/`.git` → adjunto al `init.lua` del sandbox con
-        cmd dentro de `_sandbox_/bin/` y ≥1 diagnóstico en `.lua` con error, exit 0.
+  - [x] A4.4 Lua dogfood: `lua_ls` con cmd
+        `stdpath('config') .. '/bin/lua-language-server/bin/lua-language-server'`
+        (sin ruta de máquina), root markers `.luarc.json`/`.luarc.jsonc`/
+        `.stylua.toml`/`stylua.toml`/`.git`, settings LuaJIT + globals vim +
+        sin telemetry/third-party; habilitado con `vim.lsp.enable('lua_ls')` →
+        PASS 2026-12-25 (`nvim --headless -S /tmp/opencode/p44_test.lua`):
+        `OK binario_en_sandbox`, `OK lua_ls_dogfood`, `OK
+        lua_ls_dogfood_cmd_sandbox`, `OK lua_ls_dogfood_init`, `OK
+        lua_ls_attach_muestra`, `OK lua_diagnostico n=2
+        codes=undefined-global,unused-local`, `RESULT=PASS`, exit 0 (cmd del
+        cliente dentro de `_sandbox_/bin/`); regresiones A4.1/A4.2/A4.3
+        `RESULT=PASS` y `welcome=true ff=2 TSInstall=2 BlinkCmp=2
+        RenderMarkdown=2 keymap_e=true help_m=true`, exit 0.
   - [ ] A4.5 Web/shell/datos: `html`, `cssls`, `emmet_language_server` (ya
         instalado), `yaml-language-server`, `bashls`, `taplo` (`taplo lsp stdio`)
         → clientes esperados adjuntos en `.html/.css/.yaml/.sh/.toml` + emmet en

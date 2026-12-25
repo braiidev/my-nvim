@@ -51,4 +51,22 @@ vim.lsp.config('jsonls', {
 
 vim.lsp.enable({ 'ts_ls', 'jsonls' })
 
+-- Lua: binario real dentro de esta config (gitignorado), no /usr/bin.
+local luals = vim.fn.stdpath('config') .. '/bin/lua-language-server/bin/lua-language-server'
+vim.lsp.config('lua_ls', {
+  cmd = { luals },
+  filetypes = { 'lua' },
+  root_markers = { '.luarc.json', '.luarc.jsonc', '.stylua.toml', 'stylua.toml', '.git' },
+  settings = {
+    Lua = {
+      runtime = { version = 'LuaJIT' },
+      diagnostics = { globals = { 'vim' } },
+      workspace = { checkThirdParty = false },
+      telemetry = { enable = false },
+    },
+  },
+})
+
+vim.lsp.enable('lua_ls')
+
 return { capabilities = capabilities }
