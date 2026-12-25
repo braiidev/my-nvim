@@ -47,6 +47,10 @@ vim.lsp.config('jsonls', {
   cmd = { 'vscode-json-language-server', '--stdio' },
   filetypes = { 'json', 'jsonc' },
   root_markers = { 'package.json', 'tsconfig.json', 'jsconfig.json', '.git' },
+  init_options = { provideFormatter = true },
+  settings = {
+    json = { validate = { enable = true }, format = { enable = true } },
+  },
 })
 
 vim.lsp.enable({ 'ts_ls', 'jsonls' })
@@ -104,7 +108,11 @@ vim.lsp.config('yamlls', {
   filetypes = { 'yaml', 'yml' },
   root_markers = { '.git', 'package.json', 'pyproject.toml' },
   settings = {
-    yaml = { validate = true, schemaStore = { enable = false } },
+    yaml = {
+      validate = true,
+      format = { enable = true },
+      schemaStore = { enable = false },
+    },
     redhat = { telemetry = { enabled = false } },
   },
 })
@@ -118,9 +126,30 @@ vim.lsp.config('bashls', {
 vim.lsp.config('taplo', {
   cmd = { 'taplo', 'lsp', 'stdio' },
   filetypes = { 'toml' },
-  root_markers = { '.git', 'taplo.toml', '.taplo.toml' },
+  root_markers = { '.git', 'taplo.toml', '.taplo.toml', 'pyproject.toml' },
 })
 
 vim.lsp.enable({ 'html', 'cssls', 'emmet_language_server', 'yamlls', 'bashls', 'taplo' })
+
+-- Formato al guardar con el LSP del buffer (sin conform ni formateadores externos).
+vim.api.nvim_create_autocmd('BufWritePre', {
+  callback = function(args)
+    local buf = args.buf
+    if vim.bo[buf].buftype ~= '' then
+      return
+    end
+    local hay_formateador = false
+    for _, cliente in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
+      if cliente:supports_method('textDocument/formatting', buf) then
+        hay_formateador = true
+        break
+      end
+    end
+    if not hay_formateador then
+      return
+    end
+    vim.lsp.buf.format({ bufnr = buf, timeout_ms = 5000 })
+  end,
+})
 
 return { capabilities = capabilities }

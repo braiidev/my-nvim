@@ -148,7 +148,8 @@ máquina). En el sandbox `CONFIG` es la raíz de `_sandbox_/`.
 - Plugins de nvim: los baja `vim.pack` desde `nvim-pack-lock.json`.
 - Paquetes del proyecto (p. ej. `flask`): se instalan en el entorno de cada
   proyecto, no son dependencia global del editor.
-- `shellcheck` (diagnóstico de bash), `shfmt`/`stylua` (formato bash/Lua),
+- `shellcheck` (diagnóstico de bash), `shfmt` (formato bash; Lua ya se
+  formatea con el formateador integrado de `lua_ls`, no hace falta stylua),
   eslint LSP y markdown LSP: fuera de P4 hasta OC aparte.
 
 Al promover el sandbox a `~/.config/nvim`, chequear/instalar estas
@@ -372,7 +373,8 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
     json, markdown), `bash-language-server` (5.8.1), `yaml-language-server`
     (2.0.0), `@taplo/cli` (0.7.0, TOML); `emmet-language-server` 2.8.0 ya está.
   - Ausentes y **no** se instalan sin OC aparte: `eslint` LSP, markdown LSP,
-    `shfmt` (formato bash), `stylua` (formato Lua), `nvim-lspconfig`.
+    `shfmt` (formato bash), `nvim-lspconfig`; `stylua` no hace falta porque
+    `lua_ls` trae formateador integrado (verificado en A4.6).
 - Decisiones propuestas (pendientes de aprobación):
   - **LSP nativo sin `nvim-lspconfig`**: `vim.lsp.config` + `vim.lsp.enable`
     (probado `[verificado]`: registra config y habilita sin plugin) en
@@ -383,10 +385,11 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
   - **Formato al guardar nativo por LSP** (`BufWritePre` → `vim.lsp.buf.format`
     sólo si algún cliente del buffer anuncia `textDocument/formatting`, timeout):
     ruff en Python; ts_ls en JS/JSX/TS/TSX; html/css/json/yaml/taplo en su ft.
-    Sin `conform.nvim` ni prettier CLI nuevo. Bash y Lua quedan sin formateador
-    automático (shfmt/stylua ausentes): guardar ahí no debe fallar ni cambiar el
-    archivo. Si preferís `conform.nvim` + prettier como decía `PLAN.md`, hay que
-    decirlo antes de A4.6 (suma 1 plugin y ~15–30 min).
+    Sin `conform.nvim` ni prettier CLI nuevo. Bash queda sin formateador
+    automático (shfmt ausente) y guardar ahí no debe fallar ni cambiar el
+    archivo; Lua sí se formatea con el formateador integrado de `lua_ls`
+    (verificado en A4.6, sin stylua). Si preferís `conform.nvim` + prettier como
+    decía `PLAN.md`, hay que decirlo antes de A4.6 (suma 1 plugin y ~15–30 min).
   - **Instalaciones** (requieren OK explícito; no se toca `/usr/bin/`):
     `pip3 install --user pyright==1.1.414 ruff==0.17.8`;
     `npm install -g typescript-language-server@6.1.0 vscode-langservers-extracted@4.10.0 bash-language-server@5.8.1 yaml-language-server@2.0.0 @taplo/cli@0.7.0`;
@@ -504,11 +507,21 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
         HTML. Regresiones A4.1/A4.2/A4.3/A4.4 `RESULT=PASS` y `welcome=true
         ff=2 TSInstall=2 BlinkCmp=2 RenderMarkdown=2 keymap_e=true help_m=true`,
         exit 0.
-  - [ ] A4.6 formato al guardar: autocmd `BufWritePre` que formatea vía LSP si
-        hay cliente con `textDocument/formatting`; `.py` y `.js` desordenados +
-        `.json/.yaml/.toml` desordenados → `:w` headless los formatea (ruff /
-        ts_ls / servidores respectivos); `.sh` y `.lua` guardan sin error ni
-        cambio, exit 0.
+  - [x] A4.6 formato al guardar: autocmd `BufWritePre` en `core/lsp.lua` que
+        llama `vim.lsp.buf.format` sólo si algún cliente del buffer soporta
+        `textDocument/formatting` (timeout 5000, ignora buftype no vacío);
+        `jsonls` con `init_options.provideFormatter=true` y settings de
+        formato, `yamlls` con `yaml.format.enable=true`, `taplo` suma
+        `pyproject.toml` a root markers, `lua_ls` formatea con su integrado →
+        PASS 2026-12-25 (`nvim --headless -S /tmp/opencode/p46_test.lua`,
+        fixtures en `/tmp/opencode/p46proj`): `.py` → `x = 1` / `def f(a, b):` /
+        `return a + b`; `.js` → `function f(a, b) { return a + b }`; `.json`
+        → indentado `"a": 1`; `.yaml` → `a: 1` / `b: [1, 2]`; `.toml` →
+        `a = 1` / `b = 2`; `.sh` sin cambio; `.lua` → `local x = 1` /
+        `print(x)`; `RESULT=PASS`, exit 0. Regresiones A4.1–A4.5
+        `RESULT=PASS` y `welcome=true ff=2 TSInstall=2 BlinkCmp=2
+        RenderMarkdown=2 keymap_e=true help_m=true`, exit 0. Nota: taplo no
+        formatea si el buffer está fuera de un workspace (sin root marker).
   - [ ] A4.7 navegación real: `.py` con `def saludar` + llamada `saludar()` →
         `,ld` salta a la definición, `K` abre hover con contenido, `,lx` llena
         loclist, `[d`/`]d` navegan y `,fl` invoca fzf-lua `lsp_document_symbols`
@@ -523,10 +536,10 @@ export XDG_STATE_HOME=/home/braiidev/Dev/_keys/_sandbox_/.state
   layout del tar de LuaLS; `yaml-language-server`/`@taplo/cli` en npm 11/node 23;
   doble diagnóstico pyright+ruff en Python (conviven; si molesta, se filtra al
   construir A4.2); los servidores usan el entorno del proyecto (sin flask
-  instalado no hay magia en `from flask import F`); Lua/bashes sin formateador
-  automático hasta decidir stylua/shfmt.
+  instalado no hay magia en `from flask import F`); bash sin formateador
+  automático hasta decidir shfmt (Lua sí se formatea con lua_ls).
 - No incluye: `nvim-lspconfig`, `conform.nvim` (salvo que lo pidas en A4.6),
-  eslint LSP, markdown LSP, shfmt, stylua, instalar paquetes de proyecto,
+  eslint LSP, markdown LSP, shfmt, instalar paquetes de proyecto,
   tocar `/usr/bin/lua-language-server`.
 - En pausa: sin OK a este plan y a las instalaciones no se ejecuta A4.0a.
 
