@@ -35,10 +35,15 @@ PYRIGHT_VERSION=1.1.414
 RUFF_VERSION=0.17.8
 
 TMP_CURRENT=""
+SMOKE_FILE=""
 cleanup_tmp() {
   if [ -n "$TMP_CURRENT" ]; then
     rm -f "$TMP_CURRENT"
     TMP_CURRENT=""
+  fi
+  if [ -n "$SMOKE_FILE" ]; then
+    rm -f "$SMOKE_FILE"
+    SMOKE_FILE=""
   fi
 }
 trap cleanup_tmp EXIT HUP INT TERM
@@ -614,6 +619,88 @@ verify_binaries() {
   printf 'Chequeo de binarios: OK\n'
 }
 
+bootstrap_nvim() {
+  printf 'Bootstrap: plugins (vim.pack) y parsers (treesitter) con nvim --headless...\n'
+  if ! nvim --headless -c 'qa!'; then
+    printf 'Error: falló el bootstrap de nvim.\n' >&2
+    exit 1
+  fi
+  printf '\n'
+}
+
+verify_nvim_smoke() {
+  SMOKE_BASE=$(mktemp "${TMPDIR:-/tmp}/my-nvim-smoke.XXXXXX") || {
+    printf 'Error: mktemp falló.\n' >&2
+    exit 1
+  }
+  SMOKE_FILE="$SMOKE_BASE.lua"
+  mv "$SMOKE_BASE" "$SMOKE_FILE" || {
+    rm -f "$SMOKE_BASE"
+    printf 'Error: no se pudo preparar el smoke.\n' >&2
+    exit 1
+  }
+  cat > "$SMOKE_FILE" <<'LUA'
+local msgs = {}
+local fallas = {}
+local function check(nombre, ok, valor)
+  msgs[#msgs + 1] = nombre .. '=' .. (valor or (ok and 'true' or 'false'))
+  if not ok then
+    fallas[#fallas + 1] = nombre
+  end
+end
+local function run()
+  local bienvenida = vim.g.bdev_bienvenida == 1
+  check('welcome', bienvenida, tostring(bienvenida))
+  local ff = vim.fn.exists(':FzfLua')
+  check('ff', ff == 2, tostring(ff))
+  local ts = vim.fn.exists(':TSInstall')
+  check('TSInstall', ts == 2, tostring(ts))
+  local bc = vim.fn.exists(':BlinkCmp')
+  check('BlinkCmp', bc == 2, tostring(bc))
+  local rm = vim.fn.exists(':RenderMarkdown')
+  check('RenderMarkdown', rm == 2, tostring(rm))
+  local ke = vim.fn.maparg(',e', 'n') ~= ''
+  check('keymap_e', ke, tostring(ke))
+  local hm = vim.fn.maparg(',m', 'n') ~= '' and vim.fn.maparg(',h', 'n') ~= ''
+  check('help_m', hm, tostring(hm))
+  local langs = {
+    'bash', 'css', 'html', 'javascript', 'json', 'lua', 'markdown',
+    'markdown_inline', 'python', 'toml', 'tsx', 'typescript', 'yaml',
+  }
+  local n = 0
+  for _, lang in ipairs(langs) do
+    if pcall(vim.treesitter.language.add, lang) then
+      n = n + 1
+    end
+  end
+  check('parsers13', n == 13, tostring(n))
+  io.write(table.concat(msgs, ' ') .. '\n')
+  if #fallas > 0 then
+    io.stderr:write('SMOKE_FALLA: ' .. table.concat(fallas, ',') .. '\n')
+    vim.cmd('cquit 1')
+  else
+    vim.cmd('qa!')
+  end
+end
+vim.api.nvim_create_autocmd('VimEnter', {
+  once = true,
+  callback = function()
+    local ok, err = pcall(run)
+    if not ok then
+      io.stderr:write('SMOKE_ERROR: ' .. tostring(err) .. '\n')
+      vim.cmd('cquit 1')
+    end
+  end,
+})
+LUA
+  if ! nvim --headless -S "$SMOKE_FILE"; then
+    printf 'Error: smoke de nvim falló.\n' >&2
+    cleanup_tmp
+    exit 1
+  fi
+  cleanup_tmp
+}
+
 path_notice() {
   NEED_PATH=0
   case ":$ORIG_PATH:" in
@@ -659,8 +746,10 @@ main() {
   ensure_nvim
   ensure_user_deps
   verify_binaries
+  bootstrap_nvim
+  verify_nvim_smoke
   path_notice
-  printf 'Instalación lista en %s\n' "$CONFIG"
+  printf 'Instalación completa en %s\n' "$CONFIG"
 }
 
 main "$@"

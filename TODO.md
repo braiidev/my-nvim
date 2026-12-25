@@ -152,9 +152,29 @@ máquina). En el sandbox `CONFIG` es la raíz de `_sandbox_/`.
   formatea con el formateador integrado de `lua_ls`, no hace falta stylua),
   eslint LSP y markdown LSP: fuera de P4 hasta OC aparte.
 
-Al promover el sandbox a `~/.config/nvim`, chequear/instalar estas
-dependencias y correr `vim.pack` (abrir nvim una vez) — eso será el `install.sh`
-de la molécula final, no de P4.
+Lo implementa `install.sh` (P5): al promover el sandbox a `~/.config/nvim`
+chequea/instala estas dependencias y corre `nvim --headless` para `vim.pack` y
+`nvim-treesitter`.
+
+### Matriz por plataforma (`install.sh`; Ubuntu verificado A5.2, Alpine/Termux sondeo A5.0 a implementar en A5.4/A5.5)
+
+| Pieza | Ubuntu 26.04 x86_64 | Alpine 3.23 i686 (`n150`) | Termux aarch64 |
+|---|---|---|---|
+| Base sistema | `apt`: git curl tar gzip build-essential fzf ripgrep nodejs npm (sudo) | `apk`: git curl tar gzip build-base fzf ripgrep nodejs npm (doas/sudo) | `pkg`: git curl tar gzip clang make fzf ripgrep nodejs npm |
+| Neovim ≥0.12 | tar oficial 0.13.0 en `~/.local/opt/nvim-linux-x86_64` + symlink `~/.local/bin/nvim` | APKs edge `neovim-0.12.2-r1` + `tree-sitter-0.27.1-r0` en `~/.local/opt/nvim` con wrapper `LD_LIBRARY_PATH` (A5.4) | `pkg install neovim` (0.12.6/0.13.0) (A5.5) |
+| tree-sitter CLI | gz 0.27.3 en `~/.local/bin` | `apk tree-sitter-cli` 0.25.10 (v3.23) (A5.4) | `pkg tree-sitter` 0.27.3 (A5.5) |
+| Python LSP | uv 0.11.16 + `uv tool` pyright 1.1.414, ruff 0.17.8 (`UV_TOOL_BIN_DIR=~/.local/bin`) | `apk ruff` 0.14.6 + pyright 1.1.414 npm global (A5.4) | `pkg ruff` 0.17.8 + pyright 1.1.414 npm global (A5.5) |
+| LSPs web/TS/shell/YAML/emmet | npm global `--prefix ~/.npm-global` con pins (typescript 6.0.2, ts_ls 6.1.0, vscode-langservers 4.10.0, bashls 5.8.1, yamlls 2.0.0, emmet 2.8.0) | npm global `--prefix ~/.npm-global` con pins (A5.4) | npm global `--prefix ~/.npm-global` con pins (A5.5) |
+| taplo | gz 0.10.0 en `~/.local/bin` | `apk taplo` 0.10.0 (A5.4) | `pkg taplo` 0.10.0-3 (A5.5) |
+| lua-language-server | tar 3.19.4 en `$CONFIG/bin/lua-language-server` (sha256) | `apk lua-language-server` 3.15.0 (PATH) (A5.4) | `pkg lua-language-server` 3.19.4 (PATH) (A5.5) |
+
+Pins sha256 de descargas Ubuntu (A5.2): nvim tar `c5729f72f4e1928b5a986237f6b9e0751471724734389c3d6110dab857a805a0`,
+tree-sitter gz `7e2749220beb2aa6cfdde777b71539bd6dfbbcaf6ad5ecf5c2fe19eeeabb2c6e`,
+uv tar `74947fe2c03315cf07e82ab3acc703eddef01aba4d5232a98e4c6825ec116131`,
+taplo gz `8fe196b894ccf9072f98d4e1013a180306e17d244830b03986ee5e8eabeb6156`,
+LuaLS tar `a43117ea088ff99c5b312e57c2d491d5fe4d31c9014550778d95aee1e356a558`.
+`lua/core/lsp.lua` usa `$CONFIG/bin/lua-language-server/bin/lua-language-server`
+si es ejecutable; si no, `lua-language-server` del `PATH`.
 
 ## Concepto de uso (en palabras del usuario, 2026-12-22 — no literal)
 
@@ -632,17 +652,29 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
     `RESULT=PASS`. Pins sha256: nvim tar `c5729f72...`, tree-sitter gz
     `7e274922...`, uv tar `74947fe2...`, taplo gz `8fe196b8...`, LuaLS tar
     `a43117ea...`; versiones npm fijadas en install.sh.
-  - [ ] A5.3 Bootstrap: `nvim --headless` para plugins/parsers + chequeo final
-    + README y Dependencias externas con matriz por plataforma → PASS en HOME
-    temporal Ubuntu: plugins en revs de `nvim-pack-lock.json`, 13 parsers,
-    smoke `welcome/ff/TSInstall/BlinkCmp/RenderMarkdown/keymap_e/help_m` OK,
-    segunda pasada idempotente.
+  - [x] A5.3 Bootstrap: `nvim --headless` para plugins/parsers + chequeo final
+    + README y Dependencias externas con matriz por plataforma → PASS
+    2026-12-25 (`sh /tmp/opencode/p53_test.sh`, exit 0): `PASO1 exit=0`,
+    `Bootstrap: plugins (vim.pack) y parsers (treesitter) con nvim --headless`,
+    smoke `welcome=true ff=2 TSInstall=2 BlinkCmp=2 RenderMarkdown=2
+    keymap_e=true help_m=true parsers13=13`, `Chequeo de binarios: OK`,
+    `Instalación completa en ...`; 4 plugins en revs de `nvim-pack-lock.json`
+    (`blink.cmp 78336bc...`, `fzf-lua eabc396...`, `nvim-treesitter e5761b2...`,
+    `render-markdown.nvim b3d6a25...`); 13 parsers (`bash css html javascript
+    json lua markdown markdown_inline python toml tsx typescript yaml`);
+    `nvim --headless -c quit` independiente exit 0; `PASO2 exit=0` sin
+    `Instalando`, `Actualizando ... Already up to date`, plugins y sha256 de
+    parsers sin cambios, sin `Cloning into` ni `nvim-treesitter/install/`,
+    `RESULT=PASS`. Desvío: el smoke usa archivo temporal `.lua` porque
+    `nvim -S` sin extensión lo ejecuta como Vimscript (y agrega newline tras
+    bootstrap). README.md y matriz por plataforma en Dependencias externas.
   - [ ] A5.4 Alpine (`n150`): backend `doas apk` + nvim 0.12.2 edge bundle +
     npm pyright/LSPs + LuaLS/taplo/ruff/tree-sitter de apk → PASS en `n150`
     con prueba real (la parte `doas` la aprueba el usuario con password).
   - [ ] A5.5 Termux (`termux` por SSH): backend `pkg` sin sudo + npm
     pyright/LSPs + LuaLS/taplo/ruff/tree-sitter/fzf de pkg → PASS real en
-    Termux.
+    Termux. **En pausa 2026-12-25**: el usuario sacó Termux de la red; retomar
+    cuando vuelva (no bloquea A5.4 ni A5.6 Ubuntu).
   - [ ] A5.6 Publicar commits en `origin/main` + promover esta máquina con
     `curl .../main/install.sh | sh` real + verificar sin variables sandbox
     (`~/.config/nvim`, nvim 0.13, plugins, LSP pyright/ruff, smoke) + prueba
