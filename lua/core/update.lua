@@ -58,6 +58,7 @@ end
 function M.check(opts)
   opts = opts or {}
   if checking or not is_repo() then return false end
+  if not require('core.settings').get('update_check') then return false end
   if not opts.force and (os.time() - last_check()) < THROTTLE then return false end
   checking = true
   git({ 'fetch', '--quiet', 'origin', 'main' }, { timeout = 15000 }, function(res)

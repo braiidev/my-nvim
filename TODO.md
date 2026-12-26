@@ -794,10 +794,17 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   `:MyNvim restart<CR>`, subcomando desconocido avisa y devuelve false,
   `:MyNvim restart` real en pty reinicia y reanuda, alias `:MyNvimUpdate`
   conservado.
-- [ ] A7.2 `core/settings.lua` + `:MyNvim config` (panel flotante nativo:
+- [x] A7.2 `core/settings.lua` + `:MyNvim config` (panel flotante nativo:
   temas, number/relativenumber, búsqueda, edición, ventanas, MyNvim; aplicar
   en vivo, persistir en `stdpath('state')/my-nvim/settings.json`, reset) →
-  PASS con fixture headless (toggle/choice persiste, recarga aplica, reset).
+  PASS 2026-12-26 (`sh /tmp/opencode/p72_test.sh`, exit 0, `RESULT=PASS`):
+  defaults aplicados (flatline, number/relativenumber, hlsearch off, tab 2),
+  completions incluyen `config`, `set()` persiste y aplica en vivo
+  (number=false, theme=habamax, hlsearch=true, tabstop=4, clipboard none→`''`),
+  valor inválido rechazado, nueva sesión recarga settings, panel flotante abre
+  con secciones/hint, `j`+Espacio togglea number, `k`+`l` cicla tema a
+  habamax, `r` resetea a defaults, `q` cierra, `update_check=false` evita
+  fetch.
 - [ ] A7.3 Bienvenida rediseñada (dashboard con cabecera/versión/HEAD/update,
   secciones y colores flatline) + `:MyNvim welcome [on|off|toggle]` (sin args
   toggle) persistido → PASS con estado on/off y render.

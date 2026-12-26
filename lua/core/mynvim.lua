@@ -130,8 +130,18 @@ function M.update()
   return require('core.update').update()
 end
 
+function M.config(args)
+  local sub = args[1]
+  if sub == 'dir' then
+    vim.cmd('Explore ' .. vim.fn.fnameescape(vim.fn.stdpath('config')))
+    return
+  end
+  require('core.config_ui').open()
+end
+
 M.subcommands = {
   status = { fn = M.status, desc = 'Resumen de la config' },
+  config = { fn = M.config, desc = 'Panel de configuración' },
   restart = { fn = M.restart, desc = 'Reiniciar Neovim (:restart)' },
   update = { fn = M.update, desc = 'Actualizar my-nvim y reiniciar' },
   health = { fn = M.health, desc = 'Chequeos de entorno y LSP' },
@@ -164,7 +174,7 @@ end, {
     table.sort(items)
     return items
   end,
-  desc = 'Gestor de my-nvim (status, restart, update, health)',
+  desc = 'Gestor de my-nvim (status, config, restart, update, health)',
 })
 
 return M
