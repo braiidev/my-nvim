@@ -156,17 +156,17 @@ Lo implementa `install.sh` (P5): al promover el sandbox a `~/.config/nvim`
 chequea/instala estas dependencias y corre `nvim --headless` para `vim.pack` y
 `nvim-treesitter`.
 
-### Matriz por plataforma (`install.sh`; Ubuntu verificado A5.2, Alpine/Termux sondeo A5.0 a implementar en A5.4/A5.5)
+### Matriz por plataforma (`install.sh`; verificada: Ubuntu A5.2/A5.3, Alpine A5.4, Termux A5.5)
 
 | Pieza | Ubuntu 26.04 x86_64 | Alpine 3.23 i686 (`n150`) | Termux aarch64 |
 |---|---|---|---|
 | Base sistema | `apt`: git curl tar gzip build-essential fzf ripgrep nodejs npm (sudo) | `apk`: git curl tar gzip build-base fzf ripgrep nodejs npm (doas/sudo) | `pkg`: git curl tar gzip clang make fzf ripgrep nodejs npm |
-| Neovim ≥0.12 | tar oficial 0.13.0 en `~/.local/opt/nvim-linux-x86_64` + symlink `~/.local/bin/nvim` | APKs edge `neovim-0.12.2-r1` + `tree-sitter-0.27.1-r0` en `~/.local/opt/nvim` con wrapper `LD_LIBRARY_PATH` (A5.4) | `pkg install neovim` (0.12.6/0.13.0) (A5.5) |
-| tree-sitter CLI | gz 0.27.3 en `~/.local/bin` | `apk tree-sitter-cli` 0.25.10 (v3.23) (A5.4) | `pkg tree-sitter` 0.27.3 (A5.5) |
-| Python LSP | uv 0.11.16 + `uv tool` pyright 1.1.414, ruff 0.17.8 (`UV_TOOL_BIN_DIR=~/.local/bin`) | `apk ruff` 0.14.6 + pyright 1.1.414 npm global (A5.4) | `pkg ruff` 0.17.8 + pyright 1.1.414 npm global (A5.5) |
-| LSPs web/TS/shell/YAML/emmet | npm global `--prefix ~/.npm-global` con pins (typescript 6.0.2, ts_ls 6.1.0, vscode-langservers 4.10.0, bashls 5.8.1, yamlls 2.0.0, emmet 2.8.0) | npm global `--prefix ~/.npm-global` con pins (A5.4) | npm global `--prefix ~/.npm-global` con pins (A5.5) |
-| taplo | gz 0.10.0 en `~/.local/bin` | `apk taplo` 0.10.0 (A5.4) | `pkg taplo` 0.10.0-3 (A5.5) |
-| lua-language-server | tar 3.19.4 en `$CONFIG/bin/lua-language-server` (sha256) | `apk lua-language-server` 3.15.0 (PATH) (A5.4) | `pkg lua-language-server` 3.19.4 (PATH) (A5.5) |
+| Neovim ≥0.12 | tar oficial 0.13.0 en `~/.local/opt/nvim-linux-x86_64` + symlink `~/.local/bin/nvim` | APKs edge `neovim-0.12.2-r1` + `tree-sitter-0.27.1-r0` en `~/.local/opt/nvim` con wrapper `LD_LIBRARY_PATH` | `pkg install neovim` (0.12.6/0.13.0) |
+| tree-sitter CLI | gz 0.27.3 en `~/.local/bin` | `apk tree-sitter-cli` 0.25.10 (v3.23) | `pkg tree-sitter` 0.27.3 |
+| Python LSP | uv 0.11.16 + `uv tool` pyright 1.1.414, ruff 0.17.8 (`UV_TOOL_BIN_DIR=~/.local/bin`) | `apk ruff` 0.14.6 + pyright 1.1.414 npm global | `pkg ruff` 0.17.8 + pyright 1.1.414 npm global |
+| LSPs web/TS/shell/YAML/emmet | npm global `--prefix ~/.npm-global` con pins (typescript 6.0.2, ts_ls 6.1.0, vscode-langservers 4.10.0, bashls 5.8.1, yamlls 2.0.0, emmet 2.8.0) | npm global `--prefix ~/.npm-global` con pins | npm global `--prefix ~/.npm-global` con pins |
+| taplo | gz 0.10.0 en `~/.local/bin` | `apk taplo` 0.10.0 | `pkg taplo` 0.10.0-3 |
+| lua-language-server | tar 3.19.4 en `$CONFIG/bin/lua-language-server` (sha256) | `apk lua-language-server` 3.15.0 (PATH) | `pkg lua-language-server` 3.19.4 (PATH) |
 
 Pins sha256 de descargas Ubuntu (A5.2): nvim tar `c5729f72f4e1928b5a986237f6b9e0751471724734389c3d6110dab857a805a0`,
 tree-sitter gz `7e2749220beb2aa6cfdde777b71539bd6dfbbcaf6ad5ecf5c2fe19eeeabb2c6e`,
@@ -686,10 +686,19 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
     (`libintl/luajit/libluv/unibilium/utf8proc/libuv/jemalloc/lua5.1-lpeg`)
     y `libtree-sitter.so.0.27` va en el bundle user-space con wrapper
     `LD_LIBRARY_PATH`.
-  - [ ] A5.5 Termux (`termux` por SSH): backend `pkg` sin sudo + npm
-    pyright/LSPs + LuaLS/taplo/ruff/tree-sitter/fzf de pkg → PASS real en
-    Termux. **En pausa 2026-12-25**: el usuario sacó Termux de la red; retomar
-    cuando vuelva (no bloquea A5.4 ni A5.6 Ubuntu).
+  - [x] A5.5 Termux (`termux` por SSH): backend `pkg` sin sudo + npm
+    pyright/LSPs + LuaLS/taplo/ruff/tree-sitter/fzf de pkg → PASS 2026-12-26
+    en Termux 0.118.3 aarch64 en `$PREFIX/tmp`/HOME temporal, dos pasadas:
+    `Plataforma: termux/aarch64`, `Hay que instalar: fzf taplo
+    lua-language-server ruff`, `pkg update && pkg install -y`, clon local,
+    `Neovim: NVIM v0.12.6 (OK >= 0.12)`, npm global pyright 1.1.414 + 8 LSPs
+    (`added 162 packages`), `Chequeo de binarios: OK`; 4 plugins en revs de
+    `nvim-pack-lock.json`, 13 parsers compilados con `tree-sitter` 0.27.1,
+    smoke `welcome=true ff=2 TSInstall=2 BlinkCmp=2 RenderMarkdown=2
+    keymap_e=true help_m=true parsers13=13`, `EXIT=0`; segunda pasada exit 0,
+    `Actualizando ... Already up to date`, sin `Instalando`/`Clonando`, plugins
+    y sha256 de 13 parsers sin cambios. Nota: la prueba usó el repo por
+    snapshot local; la instalación real vía `curl` se valida en A5.7.
   - [ ] A5.6 Publicar commits en `origin/main` + promover esta máquina con
     `curl .../main/install.sh | sh` real + verificar sin variables sandbox
     (`~/.config/nvim`, nvim 0.13, plugins, LSP pyright/ruff, smoke) + prueba

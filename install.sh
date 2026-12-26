@@ -176,6 +176,11 @@ collect_missing() {
     have rg || add_pkg ripgrep
     have node || add_pkg nodejs
     have npm || add_pkg npm
+    have tree-sitter || add_pkg tree-sitter
+    have taplo || add_pkg taplo
+    have lua-language-server || add_pkg lua-language-server
+    have ruff || add_pkg ruff
+    nvim_ok || add_pkg neovim
   fi
 }
 
@@ -685,12 +690,8 @@ ensure_user_deps() {
       ensure_taplo_ubuntu
       ensure_luals_ubuntu
       ;;
-    alpine)
+    alpine|termux)
       ensure_npm_tools_extra
-      ;;
-    termux)
-      printf 'Error: dependencias de usuario aún no implementadas para %s.\n' "$PLATFORM" >&2
-      exit 1
       ;;
   esac
   refresh_cmd_cache
