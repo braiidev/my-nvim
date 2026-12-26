@@ -668,9 +668,24 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
     `RESULT=PASS`. Desvío: el smoke usa archivo temporal `.lua` porque
     `nvim -S` sin extensión lo ejecuta como Vimscript (y agrega newline tras
     bootstrap). README.md y matriz por plataforma en Dependencias externas.
-  - [ ] A5.4 Alpine (`n150`): backend `doas apk` + nvim 0.12.2 edge bundle +
-    npm pyright/LSPs + LuaLS/taplo/ruff/tree-sitter de apk → PASS en `n150`
-    con prueba real (la parte `doas` la aprueba el usuario con password).
+  - [x] A5.4 Alpine (`n150`): backend `doas apk` + nvim 0.12.2 edge bundle +
+    npm pyright/LSPs + LuaLS/taplo/ruff/tree-sitter de apk → PASS 2026-12-26
+    en `n150` (Alpine 3.23.8 i686) en HOME/XDG temporal limpio, `doas` con
+    password del usuario: `Plataforma: alpine/i686`, `Hay que instalar:
+    build-base tree-sitter-cli taplo lua-language-server ruff libintl luajit
+    libluv unibilium utf8proc libuv jemalloc lua5.1-lpeg`, `Instalando Neovim
+    0.12.2-r1 + libtree-sitter desde APKs edge`, `Neovim: NVIM v0.12.2 (OK >=
+    0.12)`, npm global pyright 1.1.414 + 8 LSPs (`added 162 packages`),
+    `Chequeo de binarios: OK`; 4 plugins en revs de `nvim-pack-lock.json`,
+    13 parsers compilados con `tree-sitter-cli` 0.25.10, smoke `welcome=true
+    ff=2 TSInstall=2 BlinkCmp=2 RenderMarkdown=2 keymap_e=true help_m=true
+    parsers13=13`, `EXIT=0`; segunda pasada `EXIT=0`, `Actualizando ...
+    Already up to date`, sin `Instalando`/`Clonando`/`nvim-treesitter/install`,
+    plugins y sha256 de 13 parsers sin cambios. Desvío: el APK edge de nvim
+    sólo trae `usr/bin/nvim` y runtime; se agregan libs musl por `apk`
+    (`libintl/luajit/libluv/unibilium/utf8proc/libuv/jemalloc/lua5.1-lpeg`)
+    y `libtree-sitter.so.0.27` va en el bundle user-space con wrapper
+    `LD_LIBRARY_PATH`.
   - [ ] A5.5 Termux (`termux` por SSH): backend `pkg` sin sudo + npm
     pyright/LSPs + LuaLS/taplo/ruff/tree-sitter/fzf de pkg → PASS real en
     Termux. **En pausa 2026-12-25**: el usuario sacó Termux de la red; retomar

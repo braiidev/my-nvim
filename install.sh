@@ -34,6 +34,12 @@ LUAL_TAR_SHA=a43117ea088ff99c5b312e57c2d491d5fe4d31c9014550778d95aee1e356a558
 PYRIGHT_VERSION=1.1.414
 RUFF_VERSION=0.17.8
 
+NVIM_ALPINE_VERSION=0.12.2-r1
+NVIM_ALPINE_URL="https://dl-cdn.alpinelinux.org/alpine/edge/community/x86/neovim-${NVIM_ALPINE_VERSION}.apk"
+NVIM_ALPINE_SHA=5a253a3d20bc064928f79d55c25302af448ffbc9489ce6cb359b6abfa76e638a
+TREE_SITTER_ALPINE_URL="https://dl-cdn.alpinelinux.org/alpine/edge/community/x86/tree-sitter-0.27.1-r0.apk"
+TREE_SITTER_ALPINE_SHA=77eeac9e055de28dbdd5b8ab33d37a4451e2e63368ee3ee27e4f52000a1d7ce6
+
 TMP_CURRENT=""
 SMOKE_FILE=""
 cleanup_tmp() {
@@ -103,6 +109,12 @@ add_pkg() {
   esac
 }
 
+alpine_need_lib() {
+  if [ ! -e "/usr/lib/$1" ] && [ ! -e "/lib/$1" ]; then
+    add_pkg "$2"
+  fi
+}
+
 detect_platform() {
   ARCH=$(uname -m 2>/dev/null || printf 'desconocida')
   PLATFORM=desconocida
@@ -144,6 +156,19 @@ collect_missing() {
     have rg || add_pkg ripgrep
     have node || add_pkg nodejs
     have npm || add_pkg npm
+    have tree-sitter || add_pkg tree-sitter-cli
+    have taplo || add_pkg taplo
+    have lua-language-server || add_pkg lua-language-server
+    have ruff || add_pkg ruff
+    # Libs que necesita el APK edge de Neovim 0.12 (el de v3.23 trae 0.11).
+    alpine_need_lib libintl.so.8 libintl
+    alpine_need_lib libluajit-5.1.so.2 luajit
+    alpine_need_lib libluv.so.1 libluv
+    alpine_need_lib libunibilium.so.4 unibilium
+    alpine_need_lib libutf8proc.so.3 utf8proc
+    alpine_need_lib libuv.so.1 libuv
+    alpine_need_lib libjemalloc.so.2 jemalloc
+    if ! apk info -e lua5.1-lpeg >/dev/null 2>&1; then add_pkg lua5.1-lpeg; fi
   else
     have cc || add_pkg clang
     have make || add_pkg make
@@ -395,6 +420,54 @@ install_nvim_ubuntu() {
   refresh_cmd_cache
 }
 
+install_nvim_alpine() {
+  printf 'Instalando Neovim %s + libtree-sitter desde APKs edge en %s...\n' "$NVIM_ALPINE_VERSION" "$HOME/.local/opt/nvim"
+  mkdir -p "$HOME/.local/opt" "$LOCAL_BIN" || {
+    printf 'Error: no se pudo crear %s o %s.\n' "$HOME/.local/opt" "$LOCAL_BIN" >&2
+    exit 1
+  }
+  XDIR=$(mktemp -d "$HOME/.local/opt/nvim.XXXXXX") || {
+    printf 'Error: mktemp falló.\n' >&2
+    exit 1
+  }
+  fetch_tmp "$NVIM_ALPINE_URL"
+  verify_tmp_sha "$NVIM_ALPINE_SHA" "neovim-${NVIM_ALPINE_VERSION}.apk"
+  if ! tar xzf "$TMP_CURRENT" -C "$XDIR"; then
+    rm -rf "$XDIR"
+    printf 'Error: no se pudo extraer neovim APK.\n' >&2
+    exit 1
+  fi
+  cleanup_tmp
+  fetch_tmp "$TREE_SITTER_ALPINE_URL"
+  verify_tmp_sha "$TREE_SITTER_ALPINE_SHA" "tree-sitter-0.27.1-r0.apk"
+  if ! tar xzf "$TMP_CURRENT" -C "$XDIR"; then
+    rm -rf "$XDIR"
+    printf 'Error: no se pudo extraer tree-sitter APK.\n' >&2
+    exit 1
+  fi
+  cleanup_tmp
+  if [ ! -x "$XDIR/usr/bin/nvim" ] || [ ! -d "$XDIR/usr/share/nvim/runtime" ]; then
+    rm -rf "$XDIR"
+    printf 'Error: layout inesperado de los APKs de Neovim.\n' >&2
+    exit 1
+  fi
+  rm -rf "$HOME/.local/opt/nvim"
+  mv "$XDIR" "$HOME/.local/opt/nvim" || {
+    rm -rf "$XDIR"
+    printf 'Error: no se pudo mover Neovim a %s.\n' "$HOME/.local/opt/nvim" >&2
+    exit 1
+  }
+  cat > "$LOCAL_BIN/nvim" <<'EOF'
+#!/bin/sh
+NVIM_OPT="$HOME/.local/opt/nvim"
+LD_LIBRARY_PATH="$NVIM_OPT/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH
+exec "$NVIM_OPT/usr/bin/nvim" "$@"
+EOF
+  chmod +x "$LOCAL_BIN/nvim"
+  refresh_cmd_cache
+}
+
 ensure_nvim() {
   if nvim_ok; then
     printf 'Neovim: %s (OK >= 0.12)\n' "$NV_LINE"
@@ -402,10 +475,7 @@ ensure_nvim() {
   fi
   case "$PLATFORM" in
     ubuntu) install_nvim_ubuntu ;;
-    alpine)
-      printf 'Error: falta Neovim >= 0.12; fallback Alpine aún no implementado.\n' >&2
-      exit 1
-      ;;
+    alpine) install_nvim_alpine ;;
     termux)
       printf 'Error: falta Neovim >= 0.12; instalá con: pkg install neovim\n' >&2
       exit 1
@@ -518,6 +588,34 @@ ensure_npm_tools_ubuntu() {
   refresh_cmd_cache
 }
 
+ensure_npm_tools_extra() {
+  NPM_MISSING=0
+  for b in pyright pyright-langserver tsc typescript-language-server \
+    vscode-html-language-server vscode-css-language-server \
+    vscode-json-language-server emmet-language-server \
+    bash-language-server yaml-language-server; do
+    if [ ! -x "$NPM_BIN/$b" ]; then
+      NPM_MISSING=1
+    fi
+  done
+  if [ "$NPM_MISSING" -eq 0 ]; then
+    return 0
+  fi
+  printf 'Instalando pyright + LSPs npm globales en %s...\n' "$NPM_BIN"
+  npm install -g --prefix "$HOME/.npm-global" \
+    "pyright@$PYRIGHT_VERSION" \
+    typescript@6.0.2 \
+    typescript-language-server@6.1.0 \
+    vscode-langservers-extracted@4.10.0 \
+    bash-language-server@5.8.1 \
+    yaml-language-server@2.0.0 \
+    @olrtg/emmet-language-server@2.8.0 || {
+    printf 'Error: npm install falló.\n' >&2
+    exit 1
+  }
+  refresh_cmd_cache
+}
+
 ensure_taplo_ubuntu() {
   TAPLO_LINE=$(taplo --version 2>/dev/null || true)
   case "$TAPLO_LINE" in
@@ -587,7 +685,10 @@ ensure_user_deps() {
       ensure_taplo_ubuntu
       ensure_luals_ubuntu
       ;;
-    alpine|termux)
+    alpine)
+      ensure_npm_tools_extra
+      ;;
+    termux)
       printf 'Error: dependencias de usuario aún no implementadas para %s.\n' "$PLATFORM" >&2
       exit 1
       ;;
@@ -597,7 +698,7 @@ ensure_user_deps() {
 
 verify_binaries() {
   CHECK_FAIL=0
-  for b in nvim git curl tar cc make fzf rg tree-sitter uv \
+  for b in nvim git curl tar cc make fzf rg tree-sitter \
     pyright pyright-langserver ruff typescript-language-server \
     vscode-html-language-server vscode-css-language-server \
     vscode-json-language-server emmet-language-server \
@@ -607,6 +708,10 @@ verify_binaries() {
       CHECK_FAIL=1
     fi
   done
+  if [ "$PLATFORM" = ubuntu ] && ! have uv; then
+    printf 'FALTA: uv\n'
+    CHECK_FAIL=1
+  fi
   if [ ! -x "$CONFIG/bin/lua-language-server/bin/lua-language-server" ] &&
     ! have lua-language-server; then
     printf 'FALTA: lua-language-server\n'
