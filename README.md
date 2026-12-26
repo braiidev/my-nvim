@@ -34,14 +34,43 @@ El destino por defecto es `~/.config/nvim`; se respeta
    en Alpine, `pkg` sin privilegios en Termux. Si decís que no o no hay TTY,
    imprime los comandos exactos y sale con código 1.
 3. Clona el repo en el destino; si ya es un clone de `my-nvim`, actualiza con
-   `git fetch` + `git merge --ff-only`; si el directorio es ajeno y no está
-   vacío, aborta sin tocarlo.
+   `git fetch` + `git merge --ff-only`. Si hay una configuración vieja o ajena,
+   pide qué hacer (ver «Convivencia con una configuración existente»).
 4. Instala Neovim ≥ 0.12 si falta o es viejo, y las dependencias de usuario
    con versiones fijadas (ver «Dependencias externas» en `TODO.md`).
 5. Ejecuta `nvim --headless` una vez para que `vim.pack` baje los plugins
    fijados en `nvim-pack-lock.json` y `nvim-treesitter` instale los parsers.
 6. Corre un smoke final (bienvenida, plugins, mapas y parsers). No modifica
    `.bashrc`: si faltan directorios en `PATH`, imprime el `export PATH=...`.
+
+## Convivencia con una configuración existente
+
+Si `${XDG_CONFIG_HOME:-$HOME/.config}/${NVIM_APPNAME:-nvim}` ya existe y no es
+un clone de `braiidev/my-nvim` (por ejemplo un clone viejo de `mynvim`, una
+config personal o un symlink), o si
+`${XDG_DATA_HOME:-$HOME/.local/share}/${NVIM_APPNAME:-nvim}` tiene restos que
+Neovim auto-carga (`site/pack/*/start`, `site/parser`, `site/queries`),
+`install.sh` muestra qué encontró (origen, commit, cambios locales, tamaño,
+plugins/parsers legacy) y pregunta por `/dev/tty`:
+
+- `B` (Enter): conserva backup; renombra a `<ruta>.bak-YYYYmmdd-HHMMSS`
+  (con `-2`, `-3`… si ya existe) y continúa. Es reversible y es el default si
+  no hay TTY.
+- `E`: elimina la config/datos existentes. **No es reversible**; sólo con
+  confirmación explícita `E`/`eliminar`.
+- `C`: cancela sin tocar nada y sale con código 1.
+
+En clones propios de `my-nvim` nunca se toca `~/.local/share/nvim`. Los
+directorios `state/` y `cache/` no se mueven (historial, shada, logs). Un
+symlink se mueve como symlink; su destino no se modifica.
+
+Para restaurar la configuración vieja (con `my-nvim` instalado):
+
+```sh
+rm -rf ~/.config/nvim ~/.local/share/nvim
+mv ~/.config/nvim.bak-<fecha> ~/.config/nvim
+mv ~/.local/share/nvim.bak-<fecha> ~/.local/share/nvim
+```
 
 ## Uso rápido
 

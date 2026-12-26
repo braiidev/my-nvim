@@ -7,6 +7,7 @@ set -u
 REPO_URL="${BDEV_REPO_URL:-https://github.com/braiidev/my-nvim.git}"
 BRANCH="${BDEV_BRANCH:-main}"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/${NVIM_APPNAME:-nvim}"
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/${NVIM_APPNAME:-nvim}"
 LOCAL_BIN="$HOME/.local/bin"
 NPM_BIN="$HOME/.npm-global/bin"
 ORIG_PATH="${PATH:-}"
@@ -315,6 +316,209 @@ is_own_clone() {
   return 1
 }
 
+data_has_legacy() {
+  [ -d "$DATA_DIR" ] || return 1
+  for d in "$DATA_DIR"/site/pack/*/start/*; do
+    [ -d "$d" ] && return 0
+  done
+  for f in "$DATA_DIR"/site/parser/*.so; do
+    [ -e "$f" ] && return 0
+  done
+  [ -d "$DATA_DIR/site/queries" ] && [ -n "$(ls "$DATA_DIR/site/queries" 2>/dev/null)" ] && return 0
+  [ -d "$DATA_DIR/site/after" ] && [ -n "$(ls "$DATA_DIR/site/after" 2>/dev/null)" ] && return 0
+  return 1
+}
+
+data_nonempty() {
+  if [ -L "$DATA_DIR" ] || [ -f "$DATA_DIR" ]; then
+    return 0
+  fi
+  [ -d "$DATA_DIR" ] && [ -n "$(ls -A "$DATA_DIR" 2>/dev/null)" ]
+}
+
+mask_url() {
+  printf '%s' "$1" | sed -E 's#(://)[^/@]+@#\1***@#'
+}
+
+describe_config() {
+  if [ -L "$CONFIG" ]; then
+    printf 'enlace simbólico -> %s' "$(readlink "$CONFIG" 2>/dev/null || true)"
+  elif [ -d "$CONFIG/.git" ]; then
+    _o=$(mask_url "$(git -C "$CONFIG" remote get-url origin 2>/dev/null || printf 'sin origin')")
+    _h=$(git -C "$CONFIG" rev-parse --short HEAD 2>/dev/null || printf 'sin commit')
+    _d=$(git -C "$CONFIG" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
+    _s=$(du -sh "$CONFIG" 2>/dev/null | awk '{print $1}')
+    printf 'clone git de %s @ %s (cambios locales: %s), %s' "$_o" "$_h" "$_d" "${_s:-?}"
+  elif [ -d "$CONFIG" ]; then
+    _n=$(find "$CONFIG" -type f 2>/dev/null | wc -l | tr -d ' ')
+    _s=$(du -sh "$CONFIG" 2>/dev/null | awk '{print $1}')
+    printf 'directorio sin git (%s archivos), %s' "$_n" "${_s:-?}"
+  else
+    _s=$(du -sh "$CONFIG" 2>/dev/null | awk '{print $1}')
+    printf 'archivo, %s' "${_s:-?}"
+  fi
+}
+
+describe_data() {
+  _s=$(du -sh "$DATA_DIR" 2>/dev/null | awk '{print $1}')
+  _ac=0
+  _nombres=""
+  for d in "$DATA_DIR"/site/pack/*/start/*; do
+    [ -d "$d" ] || continue
+    _ac=$((_ac + 1))
+    if [ "$_ac" -le 5 ]; then
+      _b=${d##*/}
+      _nombres="${_nombres:+$_nombres, }$_b"
+    fi
+  done
+  _pc=0
+  for f in "$DATA_DIR"/site/parser/*.so; do
+    [ -e "$f" ] && _pc=$((_pc + 1))
+  done
+  _out="${_s:-?}"
+  if [ "$_ac" -gt 0 ]; then
+    if [ "$_ac" -gt 5 ]; then
+      _nombres="$_nombres, ..."
+    fi
+    _out="$_out, $_ac plugins legacy auto-cargados ($_nombres)"
+  fi
+  if [ "$_pc" -gt 0 ]; then
+    _out="$_out, $_pc parsers legacy"
+  fi
+  if [ -d "$DATA_DIR/site/queries" ] && [ -n "$(ls "$DATA_DIR/site/queries" 2>/dev/null)" ]; then
+    _out="$_out, queries legacy"
+  fi
+  printf '%s' "$_out"
+}
+
+unique_backup_path() {
+  _base=$1
+  _cand="$_base.bak-$TS"
+  _n=2
+  while [ -e "$_cand" ] || [ -L "$_cand" ]; do
+    _cand="$_base.bak-$TS-$_n"
+    _n=$((_n + 1))
+  done
+  printf '%s\n' "$_cand"
+}
+
+migrate_foreign_if_needed() {
+  CONFIG_IS_OWN=0
+  CONFIG_FOREIGN=0
+  DATA_FOREIGN=0
+  if [ -d "$CONFIG/.git" ] && is_own_clone; then
+    CONFIG_IS_OWN=1
+  fi
+  if [ "$CONFIG_IS_OWN" -eq 0 ] && { [ -e "$CONFIG" ] || [ -L "$CONFIG" ]; }; then
+    if [ ! -d "$CONFIG" ] || [ -n "$(ls -A "$CONFIG" 2>/dev/null)" ]; then
+      CONFIG_FOREIGN=1
+    fi
+  fi
+  if [ "$CONFIG_IS_OWN" -eq 0 ] && { [ -e "$DATA_DIR" ] || [ -L "$DATA_DIR" ]; }; then
+    if data_nonempty; then
+      if [ "$CONFIG_FOREIGN" -eq 1 ]; then
+        DATA_FOREIGN=1
+      elif data_has_legacy; then
+        DATA_FOREIGN=1
+      fi
+    fi
+  fi
+  if [ "$CONFIG_FOREIGN" -eq 0 ] && [ "$DATA_FOREIGN" -eq 0 ]; then
+    return 0
+  fi
+
+  printf '\nSe encontró una configuración de Neovim existente:\n'
+  if [ "$CONFIG_FOREIGN" -eq 1 ]; then
+    printf '  Config: %s — %s\n' "$CONFIG" "$(describe_config)"
+  fi
+  if [ "$DATA_FOREIGN" -eq 1 ]; then
+    printf '  Datos:  %s — %s\n' "$DATA_DIR" "$(describe_data)"
+  fi
+  printf 'Se instalará my-nvim sobre tu configuración actual: %s' "$CONFIG"
+  if [ "$DATA_FOREIGN" -eq 1 ]; then
+    printf ' y datos en %s' "$DATA_DIR"
+  fi
+  printf '.\n'
+  printf 'Se recomienda conservar un backup (renombra a .bak-<fecha>; reversible).\n'
+  printf '¿Deseas conservar un backup o eliminar (aviso: eliminar NO es reversible)?\n'
+  printf '  [B] Conservar backup (recomendado)\n'
+  printf '  [E] Eliminar (NO reversible)\n'
+  printf '  [C] Cancelar\n'
+
+  MIG_ACCION=""
+  while :; do
+    RESPUESTA=""
+    if ( : </dev/tty ) 2>/dev/null; then
+      printf 'Opción [B/E/C] (Enter = B): ' >/dev/tty
+      if IFS= read -r RESPUESTA </dev/tty; then :; else RESPUESTA=""; fi
+    else
+      printf 'Sin TTY: se conserva backup por seguridad.\n'
+      RESPUESTA=b
+    fi
+    case "$RESPUESTA" in
+      ''|b|B|backup|conservar|s|S|si|sí)
+        MIG_ACCION=backup
+        break
+        ;;
+      e|E|eliminar|borrar|delete)
+        MIG_ACCION=eliminar
+        break
+        ;;
+      c|C|cancelar|cancel)
+        printf 'Cancelado; no se tocó la configuración existente.\n'
+        exit 1
+        ;;
+      *)
+        if ( : </dev/tty ) 2>/dev/null; then
+          printf 'Opción inválida.\n' >/dev/tty
+        else
+          MIG_ACCION=backup
+          break
+        fi
+        ;;
+    esac
+  done
+
+  TS=$(date +%Y%m%d-%H%M%S)
+  if [ "$MIG_ACCION" = eliminar ]; then
+    if [ "$CONFIG_FOREIGN" -eq 1 ]; then
+      printf 'Eliminando %s (irreversible)...\n' "$CONFIG"
+      rm -rf "$CONFIG" || {
+        printf 'Error: no se pudo eliminar %s.\n' "$CONFIG" >&2
+        exit 1
+      }
+    fi
+    if [ "$DATA_FOREIGN" -eq 1 ]; then
+      printf 'Eliminando %s (irreversible)...\n' "$DATA_DIR"
+      rm -rf "$DATA_DIR" || {
+        printf 'Error: no se pudo eliminar %s.\n' "$DATA_DIR" >&2
+        exit 1
+      }
+    fi
+    return 0
+  fi
+
+  BAK_CONFIG=""
+  BAK_DATA=""
+  if [ "$CONFIG_FOREIGN" -eq 1 ]; then
+    BAK_CONFIG=$(unique_backup_path "$CONFIG")
+    mv "$CONFIG" "$BAK_CONFIG" || {
+      printf 'Error: no se pudo mover %s a %s.\n' "$CONFIG" "$BAK_CONFIG" >&2
+      exit 1
+    }
+    printf 'Backup de config: %s\n' "$BAK_CONFIG"
+  fi
+  if [ "$DATA_FOREIGN" -eq 1 ]; then
+    BAK_DATA=$(unique_backup_path "$DATA_DIR")
+    mv "$DATA_DIR" "$BAK_DATA" || {
+      printf 'Error: no se pudo mover %s a %s.\n' "$DATA_DIR" "$BAK_DATA" >&2
+      exit 1
+    }
+    printf 'Backup de datos:  %s\n' "$BAK_DATA"
+  fi
+  printf 'Restauración: ver README («Convivencia con una configuración existente»).\n'
+}
+
 resolve_repo() {
   LOCAL=0
   LOCAL_DIR=$(script_dir)
@@ -326,36 +530,35 @@ resolve_repo() {
     SRC="$REPO_URL"
   fi
 
+  migrate_foreign_if_needed
+
+  if [ -d "$CONFIG/.git" ]; then
+    if ! is_own_clone; then
+      printf 'Error: %s es un repo ajeno (no es clone de braiidev/my-nvim); no lo toco.\n' "$CONFIG" >&2
+      exit 1
+    fi
+    if [ "$LOCAL" -eq 1 ] && [ "$(cd "$CONFIG" && pwd -P)" = "$SRC" ]; then
+      printf 'Config local: %s (sin clone/update)\n' "$CONFIG"
+      return 0
+    fi
+    printf 'Actualizando %s (ff-only)...\n' "$CONFIG"
+    git -C "$CONFIG" fetch origin "$BRANCH" || {
+      printf 'Error: git fetch falló.\n' >&2
+      exit 1
+    }
+    git -C "$CONFIG" merge --ff-only FETCH_HEAD || {
+      printf 'Error: no se pudo actualizar con ff-only.\n' >&2
+      exit 1
+    }
+    return 0
+  fi
   if [ -e "$CONFIG" ] && [ ! -d "$CONFIG" ]; then
     printf 'Error: %s existe y no es un directorio.\n' "$CONFIG" >&2
     exit 1
   fi
-
-  if [ -d "$CONFIG" ]; then
-    if [ -d "$CONFIG/.git" ]; then
-      if ! is_own_clone; then
-        printf 'Error: %s es un repo ajeno (no es clone de braiidev/my-nvim); no lo toco.\n' "$CONFIG" >&2
-        exit 1
-      fi
-      if [ "$LOCAL" -eq 1 ] && [ "$(cd "$CONFIG" && pwd -P)" = "$SRC" ]; then
-        printf 'Config local: %s (sin clone/update)\n' "$CONFIG"
-        return 0
-      fi
-      printf 'Actualizando %s (ff-only)...\n' "$CONFIG"
-      git -C "$CONFIG" fetch origin "$BRANCH" || {
-        printf 'Error: git fetch falló.\n' >&2
-        exit 1
-      }
-      git -C "$CONFIG" merge --ff-only FETCH_HEAD || {
-        printf 'Error: no se pudo actualizar con ff-only.\n' >&2
-        exit 1
-      }
-      return 0
-    fi
-    if [ -n "$(ls -A "$CONFIG" 2>/dev/null)" ]; then
-      printf 'Error: %s es un directorio ajeno (no vacío y no es clone de braiidev/my-nvim); no lo toco.\n' "$CONFIG" >&2
-      exit 1
-    fi
+  if [ -d "$CONFIG" ] && [ -n "$(ls -A "$CONFIG" 2>/dev/null)" ]; then
+    printf 'Error: %s quedó con contenido inesperado; no lo toco.\n' "$CONFIG" >&2
+    exit 1
   fi
 
   PARENT=${CONFIG%/*}

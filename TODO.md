@@ -577,8 +577,9 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
 - Resultado: `curl -fsSL https://raw.githubusercontent.com/braiidev/my-nvim/main/install.sh | sh`
   instala desde cero en Ubuntu 26.04 x86_64, Alpine 3.23 i686 (`n150`) y
   Termux 0.118 aarch64: repo, Neovim ≥0.12, dependencias de sistema (con
-  prompt), dependencias de usuario, LSPs, plugins y parsers. En esta máquina
-  promueve `_sandbox_` → `~/.config/nvim` con el mismo camino.
+  prompt), dependencias de usuario, LSPs, plugins y parsers. Cualquier
+  usuario (incluida esta máquina) instala con ese comando sobre lo que ya
+  exista; `_sandbox_` queda como entorno de desarrollo.
 - Matriz verificada por sondeo SSH (A5.0, 2026-12-25):
   - Ubuntu 26.04 x86_64: `apt` trae nvim 0.11.6 (<0.12) → fallback tar
     oficial Neovim v0.13.0 en `~/.local/opt/nvim` + symlink `~/.local/bin/nvim`.
@@ -598,8 +599,14 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
     Modo local si el script está en un checkout; modo piped (`curl | sh`)
     clona `BDEV_REPO_URL` (default `https://github.com/braiidev/my-nvim.git`,
     override `file://` para tests) rama `main`. Target existente: clone nuestro
-    → `fetch` + `merge --ff-only`; directorio ajeno/no vacío → aborta sin
-    tocarlo; vacío → clona.
+    → `fetch` + `merge --ff-only`; vacío/ausente → clona; config/datos ajenos
+    (config personal, clone viejo de `mynvim`, symlink, restos legacy en
+    `$DATA/site/pack/*/start|parser|queries|after`) → muestra resumen (origen,
+    commit, cambios, tamaño, plugins/parsers legacy) y pregunta por `/dev/tty`:
+    conservar backup `.bak-<TS>` (recomendado/default sin TTY), eliminar
+    (irreversible, sólo `E` explícito) o cancelar (exit 1). En clone propio
+    nunca toca datos; `state/` y `cache/` quedan intactos; credenciales del
+    origin se enmascaran al mostrar.
   - Detección plataforma/arquitectura; falla claro en combinación no soportada.
   - Preflight de sistema: arma lista de paquetes faltantes; muestra
     `Hay que instalar: A B C D E`; si hay sudo/doas avisa; pregunta por
@@ -699,10 +706,26 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
     `Actualizando ... Already up to date`, sin `Instalando`/`Clonando`, plugins
     y sha256 de 13 parsers sin cambios. Nota: la prueba usó el repo por
     snapshot local; la instalación real vía `curl` se valida en A5.7.
-  - [ ] A5.6 Publicar commits en `origin/main` + promover esta máquina con
-    `curl .../main/install.sh | sh` real + verificar sin variables sandbox
-    (`~/.config/nvim`, nvim 0.13, plugins, LSP pyright/ruff, smoke) + prueba
-    UI del usuario. Dejar `_sandbox_` intacto.
+  - [x] A5.6 Convivencia con config/datos viejos: aviso con resumen de lo
+    existente + prompt backup/eliminar/cancelar por `/dev/tty` (sin TTY:
+    backup), README con restauración → PASS 2026-12-26
+    (`sh /tmp/opencode/p56_test.sh`, exit 0, `RESULT=PASS`, 54 checks):
+    fixture con clone viejo de `mynvim` + 2 plugins legacy en `site/pack/
+    bdev/start` + parser + queries: sin TTY muestra resumen (origen, commit,
+    cambios, tamaño, plugins/parsers/queries) y conserva backup
+    `.bak-<TS>` de config y datos (íntegros, HEAD viejo), clona `my-nvim`,
+    instala deps user-space, smoke `welcome=true ... parsers13=13`, 4
+    plugins en revs del lock, 13 parsers; segunda pasada sin migración,
+    backup ni instalación, `Already up to date`, parsers con sha256 iguales;
+    con TTY `C` cancela (exit 1, config/datos intactos, sin clone/backup),
+    `E` elimina irreversible y `B` respalda; credenciales en origin
+    enmascaradas (`https://***@github.com/...`). README con restauración.
+  - [ ] A5.7 Publicar commits en `origin/main` y validar `curl .../main/install.sh
+    | sh` real: en esta máquina (Lenovo, sobre lo existente, sin variables
+    sandbox: `~/.config/nvim`, nvim ≥0.12, plugins, LSP pyright/ruff, smoke +
+    UI del usuario; `_sandbox_` intacto) y como ejemplo descartable en
+    `server` (migra config vieja), `n150` y Termux. Sin guardar estado de esas
+    máquinas en el repo.
 - Presupuesto P5: A5.1 25–40 min; A5.2 35–55; A5.3 25–40; A5.4 30–50;
   A5.5 25–40; A5.6 20–35 → **≈2,5–4,5 h** + descargas y pruebas en máquinas.
 - Riesgos: URLs de APKs edge fijadas pueden cambiar de versión (si desaparecen,
