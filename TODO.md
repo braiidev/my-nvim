@@ -827,6 +827,14 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   `install.sh` pasa `sh -n` y registra config/npm/state/cache; correr
   `sh install.sh` desde el propio config local también registra config/data
   (PASS caso 8: `Config local:` + manifiesto con config y data).
+- [x] A8.1 `core/packages.lua`: detecta faltantes (Node.js/npm con versión y
+  mínimo requerido, paquetes NPM, Python, herramientas y sistema) y abre modal
+  flotante al `VimEnter` con UI; `q`/`Esc` cierra; headless no abre → PASS
+  2026-12-26 (`sh /tmp/opencode/p81_test.sh`, exit 0, `RESULT=PASS`): PATH
+  vacío detecta Node/npm/paquetes; node v18.19.0/npm v9.8.1 reportan versión
+  y mínimo; con todo presente 0 issues; modal muestra intro, Node/npm, URL,
+  `:MyNvim install` y `q: cerrar`, y `q` cierra; `check_and_show` headless
+  devuelve false; `init.lua` carga `core.packages`.
 
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados
