@@ -85,6 +85,7 @@ function M.status_lines()
     '  update:  ' .. upd,
     '  plugins: ' .. plugins_count() .. ' instalados',
     '  parsers: ' .. parsers_count() .. ' instalados',
+    '  welcome: ' .. (require('core.settings').get('welcome') and 'on' or 'off'),
   }
 end
 
@@ -139,12 +140,33 @@ function M.config(args)
   require('core.config_ui').open()
 end
 
+function M.welcome(args)
+  local settings = require('core.settings')
+  local arg = args[1]
+  local current = settings.get('welcome')
+  local new
+  if arg == nil or arg == 'toggle' then
+    new = not current
+  elseif arg == 'on' then
+    new = true
+  elseif arg == 'off' then
+    new = false
+  else
+    vim.notify('MyNvim welcome: usá on, off o toggle', vim.log.levels.ERROR)
+    return false
+  end
+  settings.set('welcome', new)
+  vim.notify('Bienvenida: ' .. (new and 'on' or 'off'), vim.log.levels.INFO)
+  return true
+end
+
 M.subcommands = {
   status = { fn = M.status, desc = 'Resumen de la config' },
   config = { fn = M.config, desc = 'Panel de configuración' },
   restart = { fn = M.restart, desc = 'Reiniciar Neovim (:restart)' },
   update = { fn = M.update, desc = 'Actualizar my-nvim y reiniciar' },
   health = { fn = M.health, desc = 'Chequeos de entorno y LSP' },
+  welcome = { fn = M.welcome, desc = 'Bienvenida: on/off/toggle' },
 }
 
 function M.run(args)
@@ -174,7 +196,7 @@ end, {
     table.sort(items)
     return items
   end,
-  desc = 'Gestor de my-nvim (status, config, restart, update, health)',
+  desc = 'Gestor de my-nvim (status, config, restart, update, health, welcome)',
 })
 
 return M

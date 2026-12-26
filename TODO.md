@@ -805,15 +805,14 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   con secciones/hint, `j`+Espacio togglea number, `k`+`l` cicla tema a
   habamax, `r` resetea a defaults, `q` cierra, `update_check=false` evita
   fetch.
-- [ ] A7.3 Bienvenida rediseñada (dashboard con cabecera/versión/HEAD/update,
+- [x] A7.3 Bienvenida rediseñada (dashboard con cabecera/versión/HEAD/update,
   secciones y colores flatline) + `:MyNvim welcome [on|off|toggle]` (sin args
-  toggle) persistido → PASS con estado on/off y render.
-- [ ] A7.4 `:MyNvim uninstall [--yes]` con confirmación escribiendo
-  `uninstall`; borra config/data/state/cache, `~/.local/opt/nvim*`,
-  `~/.local/bin/{nvim,tree-sitter,uv,taplo,pyright,ruff}`, `~/.npm-global`,
-  `~/.local/share/uv`; no toca paquetes del sistema → PASS en HOME/XDG
-  temporales.
-
+  toggle) persistido → PASS 2026-12-26 (`sh /tmp/opencode/p73_test.sh`,
+  exit 0, `RESULT=PASS`): dashboard con `my-nvim`, secciones Empezar/Buscar/
+  Editar LSP/MyNvim, footer `:MyNvim welcome off`, 56 highlights, buffer no
+  modificable; `welcome` sin args togglea y persiste, `off`/`on` explícitos,
+  argumento inválido rechazado; con `off` la nueva sesión no muestra
+  bienvenida y `status` dice `welcome: off`; con `on` vuelve a mostrarla.
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados
   se abre la fase IA (OC-3 diferida a M6.2; el split con `opencode` queda como
