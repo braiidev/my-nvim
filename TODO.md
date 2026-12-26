@@ -783,6 +783,30 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   (nvim 0.12.2) y Termux (0.12.6). Si el hijo falla, avisa y sugiere
   `:packupdate ++lockfile` + `:restart`.
 
+### P7 — `:MyNvim`, panel de config y bienvenida (aprobado 2026-12-26)
+
+- [x] A7.1 Dispatcher `:MyNvim` (`status`, `restart`, `update`, `health`) +
+  `<F5>` → `:MyNvim restart` + alias `:MyNvimUpdate` + aviso con
+  `:MyNvim update` → PASS 2026-12-26 (`sh /tmp/opencode/p71_test.sh`, exit 0,
+  `RESULT=PASS`): `:MyNvim` exists=2, completions
+  `health,restart,status,update`, `status_lines()` con HEAD/plugins/parsers,
+  `health_lines()` con `[OK] nvim/git/plugins/parsers`, `<F5>` mapeado a
+  `:MyNvim restart<CR>`, subcomando desconocido avisa y devuelve false,
+  `:MyNvim restart` real en pty reinicia y reanuda, alias `:MyNvimUpdate`
+  conservado.
+- [ ] A7.2 `core/settings.lua` + `:MyNvim config` (panel flotante nativo:
+  temas, number/relativenumber, búsqueda, edición, ventanas, MyNvim; aplicar
+  en vivo, persistir en `stdpath('state')/my-nvim/settings.json`, reset) →
+  PASS con fixture headless (toggle/choice persiste, recarga aplica, reset).
+- [ ] A7.3 Bienvenida rediseñada (dashboard con cabecera/versión/HEAD/update,
+  secciones y colores flatline) + `:MyNvim welcome [on|off|toggle]` (sin args
+  toggle) persistido → PASS con estado on/off y render.
+- [ ] A7.4 `:MyNvim uninstall [--yes]` con confirmación escribiendo
+  `uninstall`; borra config/data/state/cache, `~/.local/opt/nvim*`,
+  `~/.local/bin/{nvim,tree-sitter,uv,taplo,pyright,ruff}`, `~/.npm-global`,
+  `~/.local/share/uv`; no toca paquetes del sistema → PASS en HOME/XDG
+  temporales.
+
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados
   se abre la fase IA (OC-3 diferida a M6.2; el split con `opencode` queda como

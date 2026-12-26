@@ -144,8 +144,8 @@ map('v', '<Esc>', ':nohlsearch<CR><Esc>', { desc = 'Limpiar búsqueda y salir de
 -- Pendientes: escritos pero comentados hasta que exista su pieza.
 -- ============================================================================
 
--- Recarga de config: :source no recarga módulos Lua cacheados.
--- map('n', '<F5>', ':source $MYVIMRC<CR>', { desc = 'Recargar config' })
+-- Recarga de config: :restart real (conserva buffers/ventanas).
+map('n', '<F5>', ':MyNvim restart<CR>', { desc = 'Recargar config (MyNvim restart)' })
 
 -- Ayuda de atajos (A1.3).
 map('n', '<leader>h', ':KeymapHelp<CR>', { desc = 'Ayuda de atajos' })

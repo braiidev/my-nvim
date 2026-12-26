@@ -69,7 +69,7 @@ function M.check(opts)
       M.set_available(n)
       if n > 0 and not opts.silent then
         notify(string.format(
-          'Nueva actualización disponible (%d commits). Para actualizar: :MyNvimUpdate', n))
+          'Nueva actualización disponible (%d commits). Para actualizar: :MyNvim update', n))
       end
     end)
   end)
