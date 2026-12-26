@@ -131,6 +131,10 @@ function M.update()
   return require('core.update').update()
 end
 
+function M.install(args, opts)
+  return require('core.install').install(args, opts)
+end
+
 function M.config(args)
   local sub = args[1]
   if sub == 'dir' then
@@ -280,6 +284,7 @@ M.subcommands = {
   config = { fn = M.config, desc = 'Panel de configuración' },
   restart = { fn = M.restart, desc = 'Reiniciar Neovim (:restart)' },
   update = { fn = M.update, desc = 'Actualizar my-nvim y reiniciar' },
+  install = { fn = M.install, desc = 'Instalar dependencias faltantes (npm/uv/pip)' },
   health = { fn = M.health, desc = 'Chequeos de entorno y LSP' },
   welcome = { fn = M.welcome, desc = 'Bienvenida: on/off/toggle' },
   uninstall = { fn = M.uninstall, desc = 'Desinstalar todo (--yes)' },
@@ -312,7 +317,7 @@ end, {
     table.sort(items)
     return items
   end,
-  desc = 'Gestor de my-nvim (status, config, restart, update, health, welcome, uninstall)',
+  desc = 'Gestor de my-nvim (status, config, restart, update, install, health, welcome, uninstall)',
 })
 
 return M

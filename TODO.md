@@ -835,6 +835,16 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   y mínimo; con todo presente 0 issues; modal muestra intro, Node/npm, URL,
   `:MyNvim install` y `q: cerrar`, y `q` cierra; `check_and_show` headless
   devuelve false; `init.lua` carga `core.packages`.
+- [x] A8.2 `:MyNvim install`: instala faltantes solo con gestores existentes
+  (`node`+`npm` → paquetes NPM fijados en `~/.npm-global`; `uv` → pyright/ruff;
+  fallback `pip --user`), registra únicamente rutas nuevas en el manifiesto y
+  avisa pendientes cuando falta Node/npm/uv/pip o herramientas de sistema →
+  PASS 2026-12-26 (`sh /tmp/opencode/p82_test.sh`, exit 0, `RESULT=PASS`):
+  sin gestores no instala y muestra links; con npm+uv instala faltantes y
+  registra prefijo/tool/bins; con `~/.npm-global` y `ruff` preexistentes solo
+  registra lo nuevo; sin uv usa pip y registra bins/site-packages nuevos; con
+  todo presente no ejecuta gestores; subcomando/completion `install` OK.
+  Regresión A8.1 PASS (`sh /tmp/opencode/p81_test.sh`).
 
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados

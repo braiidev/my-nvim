@@ -8,6 +8,7 @@ local NPM_MIN = 10
 local DOWNLOAD_URL = 'https://nodejs.org/en/download'
 
 M.npm_tools = {
+  { name = 'typescript', bin = 'tsc', pkg = 'typescript@6.0.2' },
   { name = 'ts_ls', bin = 'typescript-language-server', pkg = 'typescript-language-server@6.1.0' },
   { name = 'jsonls', bin = 'vscode-json-language-server', pkg = 'vscode-langservers-extracted@4.10.0' },
   { name = 'html', bin = 'vscode-html-language-server', pkg = 'vscode-langservers-extracted@4.10.0' },

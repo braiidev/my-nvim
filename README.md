@@ -109,6 +109,14 @@ Comando único para gestionar la config:
 - `:MyNvim restart`: `:restart` real (conserva buffers/ventanas); también
   `<F5>`.
 - `:MyNvim update`: actualiza config/plugins y reinicia.
+- `:MyNvim install`: instala solo lo que falta usando gestores ya presentes
+  (`node`+`npm` → LSPs npm en `~/.npm-global`; `uv` → `pyright`/`ruff`; si no
+  hay `uv`, `pip --user`). No instala Node/npm ni usa sudo; si falta Node o
+  npm muestra cómo instalarlo. Lo nuevo se registra en el manifiesto.
+- Al iniciar, si faltan dependencias (Node.js/npm con versión mínima, paquetes
+  NPM, Python, herramientas o sistema), se abre un modal flotante
+  `my-nvim · dependencias faltantes` con detalle y cómo resolverlo; `q`/`Esc`
+  cierra. En headless no se muestra.
 - `:MyNvim health`: chequeos de nvim, binarios, LSPs, plugins y parsers.
 - `:MyNvim welcome [on|off|toggle]`: muestra/oculta la bienvenida (sin
   argumento alterna).
