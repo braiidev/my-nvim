@@ -720,12 +720,30 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
     con TTY `C` cancela (exit 1, config/datos intactos, sin clone/backup),
     `E` elimina irreversible y `B` respalda; credenciales en origin
     enmascaradas (`https://***@github.com/...`). README con restauración.
-  - [ ] A5.7 Publicar commits en `origin/main` y validar `curl .../main/install.sh
-    | sh` real: en esta máquina (Lenovo, sobre lo existente, sin variables
-    sandbox: `~/.config/nvim`, nvim ≥0.12, plugins, LSP pyright/ruff, smoke +
-    UI del usuario; `_sandbox_` intacto) y como ejemplo descartable en
-    `server` (migra config vieja), `n150` y Termux. Sin guardar estado de esas
-    máquinas en el repo.
+  - [x] A5.7 Publicar commits en `origin/main` y validar `curl
+    .../main/install.sh | sh` real → PASS 2026-12-26 en 4 entornos, dos
+    pasadas idempotentes cada uno (`Already up to date`, sin `Instalando`/
+    `Clonando`/`nvim-treesitter/install`, 4 plugins en revs del lock, 13
+    parsers, smoke `welcome=true ff=2 TSInstall=2 BlinkCmp=2 RenderMarkdown=2
+    keymap_e=true help_m=true parsers13=13`):
+    - Lenovo (Ubuntu 26.04 x86_64, sobre lo existente): `NVIM v0.13.0`,
+      `Chequeo de binarios: OK`, `Instalación completa en
+      /home/braiidev/.config/nvim`; origen `my-nvim` @ `67ee7f9`, sin backups,
+      `_sandbox_` intacto, `nvim --headless -c quit` exit 0.
+    - `n150` (Alpine 3.23.8 i686, `doas`): `Hay que instalar: ...` (apk),
+      `NVIM v0.12.2`, `Instalación completa en /home/homelab/.config/nvim`.
+    - Termux (0.118.3 aarch64, `pkg`): `NVIM v0.12.6`, `Instalación completa
+      en /data/data/com.termux/files/home/.config/nvim`.
+    - `server` (Ubuntu 26.04 x86_64, config vieja `mynvim`): `Hay que
+      instalar: fzf ripgrep` (sudo), muestra resumen (`https://***@github...
+      @ d6e2c75 (cambios locales: 9)`, 13 plugins legacy), elige `b`,
+      `Backup de config: ~/.config/nvim.bak-20261226-100323` y `Backup de
+      datos: ~/.local/share/nvim.bak-20261226-100323` (integridad: HEAD
+      `d6e2c75`), `NVIM v0.12.1`, `Instalación completa`, `nvim --headless -c
+      quit` exit 0. Nota: npm en Ubuntu avisa `EBADENGINE` para
+      typescript-language-server@6.1.0 con node 22.22.1 (no bloquea).
+    Sin estado de esas máquinas en el repo. Prueba UI del usuario en Lenovo
+    pendiente.
 - Presupuesto P5: A5.1 25–40 min; A5.2 35–55; A5.3 25–40; A5.4 30–50;
   A5.5 25–40; A5.6 20–35 → **≈2,5–4,5 h** + descargas y pruebas en máquinas.
 - Riesgos: URLs de APKs edge fijadas pueden cambiar de versión (si desaparecen,
