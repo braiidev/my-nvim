@@ -4,7 +4,7 @@
 local M = {}
 
 local NODE_MIN = 22
-local NPM_MIN = 10
+local NPM_MIN = 9
 local DOWNLOAD_URL = 'https://nodejs.org/en/download'
 
 M.npm_tools = {
