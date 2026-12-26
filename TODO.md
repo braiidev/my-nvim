@@ -824,7 +824,9 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   `uninstall` borra solo lo listado y preserva `uv-user`, historial y caché
   ajenos; `--yes` no pregunta; entradas `/`, `..`, relativas y home/state se
   ignoran; uninstall real sale de nvim y limpia `state/nvim` recreado;
-  `install.sh` pasa `sh -n` y registra config/npm/state/cache.
+  `install.sh` pasa `sh -n` y registra config/npm/state/cache; correr
+  `sh install.sh` desde el propio config local también registra config/data
+  (PASS caso 8: `Config local:` + manifiesto con config y data).
 
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados

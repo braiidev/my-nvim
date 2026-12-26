@@ -591,6 +591,8 @@ resolve_repo() {
     fi
     if [ "$LOCAL" -eq 1 ] && [ "$(cd "$CONFIG" && pwd -P)" = "$SRC" ]; then
       printf 'Config local: %s (sin clone/update)\n' "$CONFIG"
+      manifest_add "$CONFIG"
+      manifest_add "$DATA_DIR"
       return 0
     fi
     printf 'Actualizando %s (ff-only)...\n' "$CONFIG"
