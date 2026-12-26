@@ -80,10 +80,10 @@ Al iniciar Neovim (solo con UI, nunca headless), `core/update.lua` hace
 muestra:
 
 - un aviso `Nueva actualización disponible (N commits). Para actualizar:
-  :MyNvimUpdate`;
+  :MyNvim update`;
 - un indicador ` ↑N` en la statusline.
 
-`:MyNvimUpdate` verifica que no haya cambios locales en la config, ejecuta
+`:MyNvim update` (alias `:MyNvimUpdate`) verifica que no haya cambios locales en la config, ejecuta
 `git pull --ff-only origin main` y reinicia Neovim con `:restart` (sesión,
 buffers y ventanas se conservan). Si hay cambios locales o el pull no es
 fast-forward, avisa y no toca nada. También se puede seguir actualizando con
@@ -94,6 +94,29 @@ sincronizan los plugins contra el lockfile con un `nvim --headless` que ejecuta
 `vim.pack.update(nil, { force = true, target = 'lockfile' })` (instala plugins
 nuevos y mueve los existentes a la revisión fijada). Si esa sincronización
 falla, avisa el error y sugiere `:packupdate ++lockfile` + `:restart`.
+
+## `:MyNvim`
+
+Comando único para gestionar la config:
+
+- `:MyNvim` / `:MyNvim status`: HEAD, actualización disponible, plugins,
+  parsers y estado de la bienvenida.
+- `:MyNvim config`: panel flotante de ajustes (tema, números, búsqueda,
+  edición, ventanas, bienvenida, chequeo de updates). `j/k` mover,
+  `Espacio/Enter` alternar, `h/l` cambiar, `r` resetear, `q` cerrar. Se
+  guarda en `stdpath('state')/my-nvim/settings.json`. `:MyNvim config dir`
+  abre la carpeta de config.
+- `:MyNvim restart`: `:restart` real (conserva buffers/ventanas); también
+  `<F5>`.
+- `:MyNvim update`: actualiza config/plugins y reinicia.
+- `:MyNvim health`: chequeos de nvim, binarios, LSPs, plugins y parsers.
+- `:MyNvim welcome [on|off|toggle]`: muestra/oculta la bienvenida (sin
+  argumento alterna).
+- `:MyNvim uninstall [--yes]`: borra todo lo instalado por `install.sh`
+  (config, data, state, cache, `~/.local/opt/nvim*`,
+  `~/.local/bin/{nvim,tree-sitter,uv,taplo,pyright,ruff}`, `~/.npm-global`,
+  `~/.local/share/uv`). Sin `--yes` pide escribir `uninstall`; no desinstala
+  paquetes del sistema (apt/apk/pkg).
 
 ## Uso rápido
 

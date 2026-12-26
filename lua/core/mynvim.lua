@@ -160,6 +160,82 @@ function M.welcome(args)
   return true
 end
 
+local function uninstall_paths()
+  local home = vim.env.HOME or vim.fn.expand('~')
+  return {
+    vim.fn.stdpath('config'),
+    vim.fn.stdpath('data'),
+    vim.fn.stdpath('state'),
+    vim.fn.stdpath('cache'),
+    home .. '/.local/opt/nvim-linux-x86_64',
+    home .. '/.local/opt/nvim',
+    home .. '/.local/bin/nvim',
+    home .. '/.local/bin/tree-sitter',
+    home .. '/.local/bin/uv',
+    home .. '/.local/bin/taplo',
+    home .. '/.local/bin/pyright',
+    home .. '/.local/bin/ruff',
+    home .. '/.npm-global',
+    home .. '/.local/share/uv',
+  }
+end
+
+local function remove_path(path)
+  local st = vim.uv.fs_lstat(path)
+  if not st then return false end
+  if st.type == 'directory' then
+    vim.fn.delete(path, 'rf')
+  else
+    vim.uv.fs_unlink(path)
+  end
+  return true
+end
+
+function M.uninstall(args, opts)
+  opts = opts or {}
+  local yes = args and args[1] == '--yes'
+  local existing = {}
+  for _, p in ipairs(uninstall_paths()) do
+    if vim.uv.fs_lstat(p) then existing[#existing + 1] = p end
+  end
+  if #existing == 0 then
+    vim.notify('No hay nada instalado por my-nvim para borrar.', vim.log.levels.INFO)
+    return true
+  end
+  if not yes then
+    local confirm = opts.confirm or function()
+      return vim.fn.input('Esto borra TODO lo instalado por my-nvim. Escribí "uninstall" para confirmar: ')
+    end
+    if confirm() ~= 'uninstall' then
+      vim.notify('Uninstall cancelado.', vim.log.levels.INFO)
+      return false
+    end
+  end
+  local removed = {}
+  for _, p in ipairs(existing) do
+    local ok, err = pcall(remove_path, p)
+    if ok then
+      removed[#removed + 1] = p
+    else
+      vim.notify('No se pudo borrar ' .. p .. ': ' .. tostring(err), vim.log.levels.ERROR)
+    end
+  end
+  vim.notify('my-nvim desinstalado. Eliminado:\n  ' .. table.concat(removed, '\n  ')
+    .. '\nNo se desinstalaron paquetes del sistema (apt/apk/pkg).', vim.log.levels.INFO)
+  if opts.quit ~= false then
+    -- Nvim recrea state/ (shada, logs) al salir: limpiarlo después de que termine.
+    local state = vim.fn.stdpath('state')
+    local quoted = "'" .. state:gsub("'", "'\\''") .. "'"
+    local obj = vim.system({ 'sh', '-c', 'sleep 0.5; rm -rf -- ' .. quoted },
+      { detach = true, stdout = false, stderr = false, stdin = false })
+    if obj and obj._state and obj._state.handle then
+      pcall(function() obj._state.handle:unref() end)
+    end
+    vim.cmd('qa!')
+  end
+  return true
+end
+
 M.subcommands = {
   status = { fn = M.status, desc = 'Resumen de la config' },
   config = { fn = M.config, desc = 'Panel de configuración' },
@@ -167,6 +243,7 @@ M.subcommands = {
   update = { fn = M.update, desc = 'Actualizar my-nvim y reiniciar' },
   health = { fn = M.health, desc = 'Chequeos de entorno y LSP' },
   welcome = { fn = M.welcome, desc = 'Bienvenida: on/off/toggle' },
+  uninstall = { fn = M.uninstall, desc = 'Desinstalar todo (--yes)' },
 }
 
 function M.run(args)
@@ -196,7 +273,7 @@ end, {
     table.sort(items)
     return items
   end,
-  desc = 'Gestor de my-nvim (status, config, restart, update, health, welcome)',
+  desc = 'Gestor de my-nvim (status, config, restart, update, health, welcome, uninstall)',
 })
 
 return M

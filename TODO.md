@@ -813,6 +813,16 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   modificable; `welcome` sin args togglea y persiste, `off`/`on` explícitos,
   argumento inválido rechazado; con `off` la nueva sesión no muestra
   bienvenida y `status` dice `welcome: off`; con `on` vuelve a mostrarla.
+- [x] A7.4 `:MyNvim uninstall [--yes]` con confirmación escribiendo
+  `uninstall`; borra config/data/state/cache, `~/.local/opt/nvim*`,
+  `~/.local/bin/{nvim,tree-sitter,uv,taplo,pyright,ruff}`, `~/.npm-global`,
+  `~/.local/share/uv`; no toca paquetes del sistema → PASS 2026-12-26
+  (`sh /tmp/opencode/p74_test.sh`, exit 0, `RESULT=PASS`): cancelar sin
+  `--yes` no borra nada; confirmación `uninstall` borra todos los artefactos
+  falsos y preserva archivo ajeno; `--yes` no pregunta; sin nada instalado no
+  falla; uninstall real sale de nvim y un cleanup detached borra el
+  `state/nvim` recreado al salir.
+
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados
   se abre la fase IA (OC-3 diferida a M6.2; el split con `opencode` queda como
