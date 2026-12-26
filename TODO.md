@@ -770,10 +770,18 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   `vers.txt=v2`, `AVAIL=0`, indicador vacío), árbol sucio no actualiza
   (`cambios locales`), al día responde `ya está en la última versión`, y
   `:restart` real con UI en pty reinicia y reanuda. README «Actualización».
-- [ ] A6.2 Sincronizar plugins tras actualizar si cambia
-  `nvim-pack-lock.json` (nuevos se instalan al `:restart`; revisar
-  `:packupdate! ++offline ++lockfile` o equivalente) → PASS con lock cambiado
-  en remote temporal + prueba UI.
+- [x] A6.2 Sincronizar plugins tras actualizar si cambia
+  `nvim-pack-lock.json` → PASS 2026-12-26 (`sh /tmp/opencode/p62_test.sh`,
+  exit 0, `RESULT=PASS`): config fixture con plugins locales `file://`
+  (pluginA/pluginB en rev1), remote de config avanza a lockfile nuevo (pluginA
+  rev2 + pluginC nuevo); `update({restart=false})` hace pull, detecta cambio
+  de `nvim-pack-lock.json`, ejecuta hijo `nvim --headless` con
+  `vim.pack.update(nil, {force=true, target='lockfile'})`: pluginA pasa a
+  rev2, pluginB queda rev1, pluginC se instala rev1, árbol del fixture queda
+  limpio (`git status --porcelain` vacío) y HEAD del config actualizado. API
+  `vim.pack.update(..., {target='lockfile'})` verificada también en n150
+  (nvim 0.12.2) y Termux (0.12.6). Si el hijo falla, avisa y sugiere
+  `:packupdate ++lockfile` + `:restart`.
 
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados

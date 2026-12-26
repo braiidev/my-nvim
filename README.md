@@ -89,9 +89,11 @@ buffers y ventanas se conservan). Si hay cambios locales o el pull no es
 fast-forward, avisa y no toca nada. También se puede seguir actualizando con
 `curl .../install.sh | sh`, que hace el mismo pull y re-bootstrap.
 
-Nota: si una actualización cambia `nvim-pack-lock.json`, los plugins nuevos se
-instalan al reiniciar, pero sincronizar revisiones de plugins ya instalados
-(`:packupdate ++lockfile`) está pendiente (A6.2).
+Si la actualización cambia `nvim-pack-lock.json`, antes de reiniciar se
+sincronizan los plugins contra el lockfile con un `nvim --headless` que ejecuta
+`vim.pack.update(nil, { force = true, target = 'lockfile' })` (instala plugins
+nuevos y mueve los existentes a la revisión fijada). Si esa sincronización
+falla, avisa el error y sugiere `:packupdate ++lockfile` + `:restart`.
 
 ## Uso rápido
 

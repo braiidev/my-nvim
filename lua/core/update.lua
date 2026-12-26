@@ -113,26 +113,59 @@ function M.update(opts)
   end
   local before = vim.trim(git({ 'rev-parse', 'HEAD' }):wait().stdout or '')
   updating = true
+
+  local function finish(msg)
+    updating = false
+    if opts.restart == false then return end
+    notify(msg, vim.log.levels.INFO)
+    vim.schedule(function()
+      vim.cmd('restart')
+    end)
+  end
+
+  local function sync_plugins()
+    local child = {
+      vim.v.progpath, '--headless',
+      '-c', 'lua vim.pack.update(nil, { force = true, target = "lockfile" })',
+      '-c', 'qa!',
+    }
+    vim.system(child, { text = true, timeout = 120000 }, function(sres)
+      vim.schedule(function()
+        if sres.code ~= 0 then
+          updating = false
+          local detail = vim.trim((sres.stderr or '') .. ' ' .. (sres.stdout or ''))
+          notify('my-nvim actualizado, pero falló la sincronización de plugins: ' .. detail
+            .. ' Ejecutá :packupdate ++lockfile y :restart.', vim.log.levels.ERROR)
+          return
+        end
+        finish('my-nvim actualizado y plugins sincronizados; reiniciando Neovim...')
+      end)
+    end)
+  end
+
   git({ 'pull', '--ff-only', 'origin', 'main' }, { timeout = 60000 }, function(res)
     vim.schedule(function()
-      updating = false
       if res.code ~= 0 then
+        updating = false
         local detail = vim.trim((res.stderr or '') .. ' ' .. (res.stdout or ''))
         notify('No se pudo actualizar my-nvim: ' .. detail, vim.log.levels.ERROR)
         return
       end
       local after = vim.trim(git({ 'rev-parse', 'HEAD' }):wait().stdout or '')
       if before == after then
+        updating = false
         notify('my-nvim ya está en la última versión.', vim.log.levels.INFO)
         return
       end
       M.set_available(0)
       save_check()
-      if opts.restart == false then return end
-      notify('my-nvim actualizado; reiniciando Neovim...', vim.log.levels.INFO)
-      vim.schedule(function()
-        vim.cmd('restart')
-      end)
+      local diff = git({ 'diff', '--name-only', before, after, '--', 'nvim-pack-lock.json' }):wait()
+      local lock_changed = diff.code == 0 and vim.trim(diff.stdout or '') ~= ''
+      if lock_changed then
+        sync_plugins()
+      else
+        finish('my-nvim actualizado; reiniciando Neovim...')
+      end
     end)
   end)
   return true
