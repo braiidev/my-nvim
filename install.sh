@@ -10,6 +10,11 @@ CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/${NVIM_APPNAME:-nvim}"
 DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/${NVIM_APPNAME:-nvim}"
 LOCAL_BIN="$HOME/.local/bin"
 NPM_BIN="$HOME/.npm-global/bin"
+STATE_BASE="${XDG_STATE_HOME:-$HOME/.local/state}"
+CACHE_BASE="${XDG_CACHE_HOME:-$HOME/.cache}"
+NVIM_STATE="$STATE_BASE/${NVIM_APPNAME:-nvim}"
+NVIM_CACHE="$CACHE_BASE/${NVIM_APPNAME:-nvim}"
+MANIFEST="$STATE_BASE/my-nvim/installed.list"
 ORIG_PATH="${PATH:-}"
 
 NVIM_VERSION=0.13.0
@@ -76,6 +81,53 @@ verify_tmp_sha() {
 
 refresh_cmd_cache() {
   hash -r 2>/dev/null || true
+}
+
+# Manifiesto de propiedad: solo se registran rutas que install.sh crea/instala.
+# `:MyNvim uninstall` borra únicamente estas rutas; nunca toca herramientas,
+# historial o caché preexistentes del usuario.
+manifest_add() {
+  [ -n "${1:-}" ] || return 0
+  mkdir -p "${MANIFEST%/*}" 2>/dev/null || return 0
+  if [ -f "$MANIFEST" ] && grep -Fxq -- "$1" "$MANIFEST" 2>/dev/null; then
+    return 0
+  fi
+  printf '%s\n' "$1" >> "$MANIFEST" || true
+}
+
+NPM_PKGS_ALL="typescript typescript-language-server vscode-langservers-extracted bash-language-server yaml-language-server @olrtg/emmet-language-server pyright"
+NPM_BINS_ALL="tsc tsserver typescript-language-server vscode-html-language-server vscode-css-language-server vscode-json-language-server emmet-language-server bash-language-server yaml-language-server pyright pyright-langserver"
+
+npm_snapshot() {
+  PRE_NPM_DIR=0
+  [ -e "$HOME/.npm-global" ] && PRE_NPM_DIR=1
+  PRE_NPM_PKGS=""
+  for p in $NPM_PKGS_ALL; do
+    [ -e "$HOME/.npm-global/lib/node_modules/$p" ] && PRE_NPM_PKGS="$PRE_NPM_PKGS $p"
+  done
+  PRE_NPM_BINS=""
+  for b in $NPM_BINS_ALL; do
+    { [ -e "$NPM_BIN/$b" ] || [ -L "$NPM_BIN/$b" ]; } && PRE_NPM_BINS="$PRE_NPM_BINS $b"
+  done
+}
+
+npm_record_after() {
+  if [ "$PRE_NPM_DIR" -eq 0 ]; then
+    manifest_add "$HOME/.npm-global"
+    return 0
+  fi
+  for p in $NPM_PKGS_ALL; do
+    case " $PRE_NPM_PKGS " in
+      *" $p "*) ;;
+      *) manifest_add "$HOME/.npm-global/lib/node_modules/$p" ;;
+    esac
+  done
+  for b in $NPM_BINS_ALL; do
+    case " $PRE_NPM_BINS " in
+      *" $b "*) ;;
+      *) manifest_add "$NPM_BIN/$b" ;;
+    esac
+  done
 }
 
 usage() {
@@ -550,6 +602,8 @@ resolve_repo() {
       printf 'Error: no se pudo actualizar con ff-only.\n' >&2
       exit 1
     }
+    manifest_add "$CONFIG"
+    manifest_add "$DATA_DIR"
     return 0
   fi
   if [ -e "$CONFIG" ] && [ ! -d "$CONFIG" ]; then
@@ -573,6 +627,7 @@ resolve_repo() {
     printf 'Error: git clone falló.\n' >&2
     exit 1
   }
+  manifest_add "$CONFIG"
 }
 
 nvim_ok() {
@@ -592,6 +647,10 @@ nvim_ok() {
 }
 
 install_nvim_ubuntu() {
+  PRE_OPT=0
+  [ -e "$HOME/.local/opt/nvim-linux-x86_64" ] && PRE_OPT=1
+  PRE_BIN=0
+  { [ -e "$LOCAL_BIN/nvim" ] || [ -L "$LOCAL_BIN/nvim" ]; } && PRE_BIN=1
   printf 'Instalando Neovim %s (tar oficial) en %s...\n' "$NVIM_VERSION" "$HOME/.local/opt/nvim-linux-x86_64"
   mkdir -p "$HOME/.local/opt" "$LOCAL_BIN" || {
     printf 'Error: no se pudo crear %s o %s.\n' "$HOME/.local/opt" "$LOCAL_BIN" >&2
@@ -625,10 +684,16 @@ install_nvim_ubuntu() {
     printf 'Error: no se pudo crear el symlink %s/nvim.\n' "$LOCAL_BIN" >&2
     exit 1
   }
+  [ "$PRE_OPT" -eq 0 ] && manifest_add "$HOME/.local/opt/nvim-linux-x86_64"
+  [ "$PRE_BIN" -eq 0 ] && manifest_add "$LOCAL_BIN/nvim"
   refresh_cmd_cache
 }
 
 install_nvim_alpine() {
+  PRE_OPT=0
+  [ -e "$HOME/.local/opt/nvim" ] && PRE_OPT=1
+  PRE_BIN=0
+  { [ -e "$LOCAL_BIN/nvim" ] || [ -L "$LOCAL_BIN/nvim" ]; } && PRE_BIN=1
   printf 'Instalando Neovim %s + libtree-sitter desde APKs edge en %s...\n' "$NVIM_ALPINE_VERSION" "$HOME/.local/opt/nvim"
   mkdir -p "$HOME/.local/opt" "$LOCAL_BIN" || {
     printf 'Error: no se pudo crear %s o %s.\n' "$HOME/.local/opt" "$LOCAL_BIN" >&2
@@ -673,6 +738,8 @@ export LD_LIBRARY_PATH
 exec "$NVIM_OPT/usr/bin/nvim" "$@"
 EOF
   chmod +x "$LOCAL_BIN/nvim"
+  [ "$PRE_OPT" -eq 0 ] && manifest_add "$HOME/.local/opt/nvim"
+  [ "$PRE_BIN" -eq 0 ] && manifest_add "$LOCAL_BIN/nvim"
   refresh_cmd_cache
 }
 
@@ -701,6 +768,8 @@ ensure_tree_sitter_ubuntu() {
   case "$TS_LINE" in
     "tree-sitter $TREE_SITTER_VERSION"*) return 0 ;;
   esac
+  PRE_TS=0
+  { [ -e "$LOCAL_BIN/tree-sitter" ] || [ -L "$LOCAL_BIN/tree-sitter" ]; } && PRE_TS=1
   printf 'Instalando tree-sitter %s en %s...\n' "$TREE_SITTER_VERSION" "$LOCAL_BIN/tree-sitter"
   fetch_tmp "$TREE_SITTER_URL"
   verify_tmp_sha "$TREE_SITTER_GZ_SHA" "tree-sitter-linux-x64.gz"
@@ -712,6 +781,7 @@ ensure_tree_sitter_ubuntu() {
   cleanup_tmp
   chmod +x "$LOCAL_BIN/tree-sitter.tmp"
   mv "$LOCAL_BIN/tree-sitter.tmp" "$LOCAL_BIN/tree-sitter"
+  [ "$PRE_TS" -eq 0 ] && manifest_add "$LOCAL_BIN/tree-sitter"
   refresh_cmd_cache
 }
 
@@ -720,6 +790,8 @@ ensure_uv_ubuntu() {
   case "$UV_LINE" in
     "uv $UV_VERSION"*) return 0 ;;
   esac
+  PRE_UV=0
+  { [ -e "$LOCAL_BIN/uv" ] || [ -L "$LOCAL_BIN/uv" ]; } && PRE_UV=1
   printf 'Instalando uv %s en %s...\n' "$UV_VERSION" "$LOCAL_BIN/uv"
   fetch_tmp "$UV_URL"
   verify_tmp_sha "$UV_TAR_SHA" "uv-x86_64-unknown-linux-gnu.tar.gz"
@@ -746,26 +818,46 @@ ensure_uv_ubuntu() {
   chmod +x "$LOCAL_BIN/uv.tmp"
   mv "$LOCAL_BIN/uv.tmp" "$LOCAL_BIN/uv"
   rm -rf "$XDIR"
+  [ "$PRE_UV" -eq 0 ] && manifest_add "$LOCAL_BIN/uv"
   refresh_cmd_cache
 }
 
 ensure_pyright_ruff_ubuntu() {
   PY_LINE=$(pyright --version 2>/dev/null || true)
   if [ "$PY_LINE" != "pyright $PYRIGHT_VERSION" ] || ! have pyright-langserver; then
+    PRE_PY_DIR=0
+    [ -e "$HOME/.local/share/uv/tools/pyright" ] && PRE_PY_DIR=1
+    PRE_PY_BINS=""
+    for b in pyright pyright-langserver pyright-python pyright-python-langserver; do
+      { [ -e "$LOCAL_BIN/$b" ] || [ -L "$LOCAL_BIN/$b" ]; } && PRE_PY_BINS="$PRE_PY_BINS $b"
+    done
     printf 'Instalando pyright %s con uv...\n' "$PYRIGHT_VERSION"
     UV_TOOL_BIN_DIR="$LOCAL_BIN" uv tool install --force "pyright==$PYRIGHT_VERSION" || {
       printf 'Error: uv tool install pyright falló.\n' >&2
       exit 1
     }
+    [ "$PRE_PY_DIR" -eq 0 ] && manifest_add "$HOME/.local/share/uv/tools/pyright"
+    for b in pyright pyright-langserver pyright-python pyright-python-langserver; do
+      case " $PRE_PY_BINS " in
+        *" $b "*) ;;
+        *) manifest_add "$LOCAL_BIN/$b" ;;
+      esac
+    done
     refresh_cmd_cache
   fi
   R_LINE=$(ruff --version 2>/dev/null || true)
   if [ "$R_LINE" != "ruff $RUFF_VERSION" ]; then
+    PRE_R_DIR=0
+    [ -e "$HOME/.local/share/uv/tools/ruff" ] && PRE_R_DIR=1
+    PRE_R_BIN=0
+    { [ -e "$LOCAL_BIN/ruff" ] || [ -L "$LOCAL_BIN/ruff" ]; } && PRE_R_BIN=1
     printf 'Instalando ruff %s con uv...\n' "$RUFF_VERSION"
     UV_TOOL_BIN_DIR="$LOCAL_BIN" uv tool install --force "ruff==$RUFF_VERSION" || {
       printf 'Error: uv tool install ruff falló.\n' >&2
       exit 1
     }
+    [ "$PRE_R_DIR" -eq 0 ] && manifest_add "$HOME/.local/share/uv/tools/ruff"
+    [ "$PRE_R_BIN" -eq 0 ] && manifest_add "$LOCAL_BIN/ruff"
     refresh_cmd_cache
   fi
 }
@@ -782,6 +874,7 @@ ensure_npm_tools_ubuntu() {
   if [ "$NPM_MISSING" -eq 0 ]; then
     return 0
   fi
+  npm_snapshot
   printf 'Instalando LSPs npm globales en %s...\n' "$NPM_BIN"
   npm install -g --prefix "$HOME/.npm-global" \
     typescript@6.0.2 \
@@ -793,6 +886,7 @@ ensure_npm_tools_ubuntu() {
     printf 'Error: npm install falló.\n' >&2
     exit 1
   }
+  npm_record_after
   refresh_cmd_cache
 }
 
@@ -809,6 +903,7 @@ ensure_npm_tools_extra() {
   if [ "$NPM_MISSING" -eq 0 ]; then
     return 0
   fi
+  npm_snapshot
   printf 'Instalando pyright + LSPs npm globales en %s...\n' "$NPM_BIN"
   npm install -g --prefix "$HOME/.npm-global" \
     "pyright@$PYRIGHT_VERSION" \
@@ -821,6 +916,7 @@ ensure_npm_tools_extra() {
     printf 'Error: npm install falló.\n' >&2
     exit 1
   }
+  npm_record_after
   refresh_cmd_cache
 }
 
@@ -829,6 +925,8 @@ ensure_taplo_ubuntu() {
   case "$TAPLO_LINE" in
     "taplo $TAPLO_VERSION"*) return 0 ;;
   esac
+  PRE_TAPLO=0
+  { [ -e "$LOCAL_BIN/taplo" ] || [ -L "$LOCAL_BIN/taplo" ]; } && PRE_TAPLO=1
   printf 'Instalando taplo %s en %s...\n' "$TAPLO_VERSION" "$LOCAL_BIN/taplo"
   fetch_tmp "$TAPLO_URL"
   verify_tmp_sha "$TAPLO_GZ_SHA" "taplo-linux-x86_64.gz"
@@ -840,6 +938,7 @@ ensure_taplo_ubuntu() {
   cleanup_tmp
   chmod +x "$LOCAL_BIN/taplo.tmp"
   mv "$LOCAL_BIN/taplo.tmp" "$LOCAL_BIN/taplo"
+  [ "$PRE_TAPLO" -eq 0 ] && manifest_add "$LOCAL_BIN/taplo"
   refresh_cmd_cache
 }
 
@@ -880,7 +979,7 @@ ensure_luals_ubuntu() {
 }
 
 ensure_user_deps() {
-  mkdir -p "$LOCAL_BIN" "$NPM_BIN" "$HOME/.local/opt" "$CONFIG/bin" || {
+  mkdir -p "$LOCAL_BIN" "$HOME/.local/opt" "$CONFIG/bin" || {
     printf 'Error: no se pudieron crear directorios de usuario.\n' >&2
     exit 1
   }
@@ -929,11 +1028,39 @@ verify_binaries() {
 }
 
 bootstrap_nvim() {
+  PRE_DATA=0
+  [ -e "$DATA_DIR" ] && PRE_DATA=1
+  PRE_PACK=0
+  [ -e "$DATA_DIR/site/pack/core/opt" ] && PRE_PACK=1
+  PRE_PARSER=0
+  [ -e "$DATA_DIR/site/parser" ] && PRE_PARSER=1
+  PRE_PARSER_INFO=0
+  [ -e "$DATA_DIR/site/parser-info" ] && PRE_PARSER_INFO=1
+  PRE_QUERIES=0
+  [ -e "$DATA_DIR/site/queries" ] && PRE_QUERIES=1
+  PRE_STATE=0
+  [ -e "$NVIM_STATE" ] && PRE_STATE=1
+  PRE_CACHE=0
+  [ -e "$NVIM_CACHE" ] && PRE_CACHE=1
   printf 'Bootstrap: plugins (vim.pack) y parsers (treesitter) con nvim --headless...\n'
   if ! nvim --headless -c 'qa!'; then
     printf 'Error: falló el bootstrap de nvim.\n' >&2
     exit 1
   fi
+  if [ "$PRE_DATA" -eq 0 ]; then
+    [ -e "$DATA_DIR" ] && manifest_add "$DATA_DIR"
+  else
+    [ "$PRE_PACK" -eq 0 ] && [ -e "$DATA_DIR/site/pack/core/opt" ] &&
+      manifest_add "$DATA_DIR/site/pack/core/opt"
+    [ "$PRE_PARSER" -eq 0 ] && [ -e "$DATA_DIR/site/parser" ] &&
+      manifest_add "$DATA_DIR/site/parser"
+    [ "$PRE_PARSER_INFO" -eq 0 ] && [ -e "$DATA_DIR/site/parser-info" ] &&
+      manifest_add "$DATA_DIR/site/parser-info"
+    [ "$PRE_QUERIES" -eq 0 ] && [ -e "$DATA_DIR/site/queries" ] &&
+      manifest_add "$DATA_DIR/site/queries"
+  fi
+  [ "$PRE_STATE" -eq 0 ] && [ -e "$NVIM_STATE" ] && manifest_add "$NVIM_STATE"
+  [ "$PRE_CACHE" -eq 0 ] && [ -e "$NVIM_CACHE" ] && manifest_add "$NVIM_CACHE"
   printf '\n'
 }
 

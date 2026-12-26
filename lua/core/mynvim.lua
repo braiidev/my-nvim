@@ -160,24 +160,35 @@ function M.welcome(args)
   return true
 end
 
-local function uninstall_paths()
+-- El manifiesto lo escribe install.sh: solo contiene rutas que el instalador
+-- creó/instaló. Uninstall nunca deduce rutas por su cuenta, así no toca
+-- herramientas, historial ni caché preexistentes del usuario.
+local function manifest_path()
+  local state_base = vim.fn.fnamemodify(vim.fn.stdpath('state'), ':h')
+  return state_base .. '/my-nvim/installed.list'
+end
+
+local function safe_path(p)
+  if type(p) ~= 'string' or p == '' or p:sub(1, 1) ~= '/' then return false end
+  if p == '/' or p:find('/%.%./') or p:find('/%.%.$') then return false end
   local home = vim.env.HOME or vim.fn.expand('~')
-  return {
-    vim.fn.stdpath('config'),
-    vim.fn.stdpath('data'),
-    vim.fn.stdpath('state'),
-    vim.fn.stdpath('cache'),
-    home .. '/.local/opt/nvim-linux-x86_64',
-    home .. '/.local/opt/nvim',
-    home .. '/.local/bin/nvim',
-    home .. '/.local/bin/tree-sitter',
-    home .. '/.local/bin/uv',
-    home .. '/.local/bin/taplo',
-    home .. '/.local/bin/pyright',
-    home .. '/.local/bin/ruff',
-    home .. '/.npm-global',
-    home .. '/.local/share/uv',
-  }
+  if p == home or p == home .. '/' then return false end
+  local state_base = vim.fn.fnamemodify(vim.fn.stdpath('state'), ':h')
+  if p == state_base then return false end
+  return true
+end
+
+local function read_manifest(path)
+  if vim.fn.filereadable(path) ~= 1 then return nil end
+  local out, seen = {}, {}
+  for _, line in ipairs(vim.fn.readfile(path)) do
+    line = vim.trim(line)
+    if line ~= '' and safe_path(line) and not seen[line] then
+      seen[line] = true
+      out[#out + 1] = line
+    end
+  end
+  return out
 end
 
 local function remove_path(path)
@@ -191,20 +202,41 @@ local function remove_path(path)
   return true
 end
 
+local function remove_manifest(mpath)
+  vim.uv.fs_unlink(mpath)
+  local dir = mpath:match('^(.*)/[^/]+$')
+  if dir and vim.uv.fs_scandir(dir) then
+    local handle = vim.uv.fs_scandir(dir)
+    if handle and vim.uv.fs_scandir_next(handle) == nil then
+      vim.uv.fs_rmdir(dir)
+    end
+  end
+end
+
 function M.uninstall(args, opts)
   opts = opts or {}
   local yes = args and args[1] == '--yes'
+  local mpath = manifest_path()
+  local paths = read_manifest(mpath)
+  if paths == nil then
+    vim.notify('No hay registro de instalación de my-nvim (' .. mpath
+      .. '). No borro nada para no tocar archivos que ya tenías.', vim.log.levels.INFO)
+    return false
+  end
   local existing = {}
-  for _, p in ipairs(uninstall_paths()) do
+  for _, p in ipairs(paths) do
     if vim.uv.fs_lstat(p) then existing[#existing + 1] = p end
   end
   if #existing == 0 then
+    remove_manifest(mpath)
     vim.notify('No hay nada instalado por my-nvim para borrar.', vim.log.levels.INFO)
     return true
   end
   if not yes then
     local confirm = opts.confirm or function()
-      return vim.fn.input('Esto borra TODO lo instalado por my-nvim. Escribí "uninstall" para confirmar: ')
+      return vim.fn.input('Se borrará SOLO lo instalado por my-nvim:\n  '
+        .. table.concat(existing, '\n  ')
+        .. '\nEscribí "uninstall" para confirmar: ')
     end
     if confirm() ~= 'uninstall' then
       vim.notify('Uninstall cancelado.', vim.log.levels.INFO)
@@ -220,16 +252,23 @@ function M.uninstall(args, opts)
       vim.notify('No se pudo borrar ' .. p .. ': ' .. tostring(err), vim.log.levels.ERROR)
     end
   end
+  remove_manifest(mpath)
   vim.notify('my-nvim desinstalado. Eliminado:\n  ' .. table.concat(removed, '\n  ')
     .. '\nNo se desinstalaron paquetes del sistema (apt/apk/pkg).', vim.log.levels.INFO)
   if opts.quit ~= false then
-    -- Nvim recrea state/ (shada, logs) al salir: limpiarlo después de que termine.
     local state = vim.fn.stdpath('state')
-    local quoted = "'" .. state:gsub("'", "'\\''") .. "'"
-    local obj = vim.system({ 'sh', '-c', 'sleep 0.5; rm -rf -- ' .. quoted },
-      { detach = true, stdout = false, stderr = false, stdin = false })
-    if obj and obj._state and obj._state.handle then
-      pcall(function() obj._state.handle:unref() end)
+    local state_removed = false
+    for _, p in ipairs(removed) do
+      if p == state then state_removed = true end
+    end
+    if state_removed then
+      -- Nvim recrea state/ (shada, logs) al salir: limpiarlo después de que termine.
+      local quoted = "'" .. state:gsub("'", "'\\''") .. "'"
+      local obj = vim.system({ 'sh', '-c', 'sleep 0.5; rm -rf -- ' .. quoted },
+        { detach = true, stdout = false, stderr = false, stdin = false })
+      if obj and obj._state and obj._state.handle then
+        pcall(function() obj._state.handle:unref() end)
+      end
     end
     vim.cmd('qa!')
   end

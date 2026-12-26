@@ -112,11 +112,14 @@ Comando único para gestionar la config:
 - `:MyNvim health`: chequeos de nvim, binarios, LSPs, plugins y parsers.
 - `:MyNvim welcome [on|off|toggle]`: muestra/oculta la bienvenida (sin
   argumento alterna).
-- `:MyNvim uninstall [--yes]`: borra todo lo instalado por `install.sh`
-  (config, data, state, cache, `~/.local/opt/nvim*`,
-  `~/.local/bin/{nvim,tree-sitter,uv,taplo,pyright,ruff}`, `~/.npm-global`,
-  `~/.local/share/uv`). Sin `--yes` pide escribir `uninstall`; no desinstala
-  paquetes del sistema (apt/apk/pkg).
+- `:MyNvim uninstall [--yes]`: borra **solo** lo que `install.sh` creó o
+  instaló, según el manifiesto `stdpath('state')/my-nvim/installed.list`
+  (config, data, plugins/parsers, binarios y paquetes npm nuevos, state/cache
+  si no existían antes). No toca herramientas, historial ni caché que ya
+  tenías (por ejemplo un `uv` propio) ni paquetes del sistema (apt/apk/pkg).
+  Sin manifiesto no borra nada. Sin `--yes` muestra la lista y pide escribir
+  `uninstall`. Las instalaciones anteriores a este manifiesto deben correr
+  `install.sh` una vez para registrarse; lo que ya existía se conserva.
 
 ## Uso rápido
 
