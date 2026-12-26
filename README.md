@@ -72,6 +72,27 @@ mv ~/.config/nvim.bak-<fecha> ~/.config/nvim
 mv ~/.local/share/nvim.bak-<fecha> ~/.local/share/nvim
 ```
 
+## Actualización
+
+Al iniciar Neovim (solo con UI, nunca headless), `core/update.lua` hace
+`git fetch origin main` en segundo plano con un throttle de 24 h (estado en
+`stdpath('state')/my-nvim-update`). Si hay commits nuevos en `origin/main`,
+muestra:
+
+- un aviso `Nueva actualización disponible (N commits). Para actualizar:
+  :MyNvimUpdate`;
+- un indicador ` ↑N` en la statusline.
+
+`:MyNvimUpdate` verifica que no haya cambios locales en la config, ejecuta
+`git pull --ff-only origin main` y reinicia Neovim con `:restart` (sesión,
+buffers y ventanas se conservan). Si hay cambios locales o el pull no es
+fast-forward, avisa y no toca nada. También se puede seguir actualizando con
+`curl .../install.sh | sh`, que hace el mismo pull y re-bootstrap.
+
+Nota: si una actualización cambia `nvim-pack-lock.json`, los plugins nuevos se
+instalan al reiniciar, pero sincronizar revisiones de plugins ya instalados
+(`:packupdate ++lockfile`) está pendiente (A6.2).
+
 ## Uso rápido
 
 ```sh

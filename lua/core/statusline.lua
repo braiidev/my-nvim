@@ -73,7 +73,8 @@ function M.draw()
     vim.bo[bufnr].filetype ~= '' and ' ' .. vim.bo[bufnr].filetype or '')
   local cursor = vim.api.nvim_win_get_cursor(0)
   local pct = math.floor(cursor[1] / math.max(1, vim.fn.line('$')) * 100)
-  local right = string.format('%s%s%s%s  %d:%d  %d%%%% ',
+  local right = string.format('%s%s%s%s%s  %d:%d  %d%%%% ',
+    require('core.update').indicator(),
     git.branch ~= '' and (' git:' .. git.branch) or '',
     git.status,
     diagnosticos(bufnr),

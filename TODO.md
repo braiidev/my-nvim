@@ -753,8 +753,27 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   la red.
 - No incluye: `shellcheck`, `shfmt`, eslint/markdown LSP, paquetes de proyecto,
   editar `.bashrc`, actualizar Alpine a edge, tocar `mynvim` viejo, IA.
-- A6 (gestor dentro de la config): alcance a definir aparte; no se mezcla con
-  P5 (por ahora `vim.pack` sigue siendo el gestor de plugins).
+- P7 (gestor dentro de la config): alcance a definir aparte; no se mezcla con
+  P5/P6 (por ahora `vim.pack` sigue siendo el gestor de plugins).
+
+### P6 — Autoactualización de la config (aprobado 2026-12-26)
+
+- [x] A6.1 Fetch async al iniciar (throttle 24h) + aviso statusline/notify +
+  `:MyNvimUpdate` (pull ff-only, dirty-guard, `:restart`) → PASS 2026-12-26
+  (`sh /tmp/opencode/p61_test.sh`, exit 0, `RESULT=PASS`): fixture con repo
+  bare temporal + clone en `xdg/nvim` + commit nuevo en `origin/main`;
+  `:MyNvimUpdate` existe (exists=2), `check_sync` detecta `AVAIL=1`,
+  `indicador=' ↑1'` y `statusline.draw()` lo incluye, throttle 24h evita
+  segundo fetch (`THROTTLED_STARTED=false`), throttle vencido hace fetch async
+  y notifica `Nueva actualización disponible (1 commits). Para actualizar:
+  :MyNvimUpdate`, `update()` hace pull ff-only (HEAD pasa al commit nuevo,
+  `vers.txt=v2`, `AVAIL=0`, indicador vacío), árbol sucio no actualiza
+  (`cambios locales`), al día responde `ya está en la última versión`, y
+  `:restart` real con UI en pty reinicia y reanuda. README «Actualización».
+- [ ] A6.2 Sincronizar plugins tras actualizar si cambia
+  `nvim-pack-lock.json` (nuevos se instalan al `:restart`; revisar
+  `:packupdate! ++offline ++lockfile` o equivalente) → PASS con lock cambiado
+  en remote temporal + prueba UI.
 
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados
