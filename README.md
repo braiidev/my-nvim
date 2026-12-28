@@ -42,6 +42,9 @@ El destino por defecto es `~/.config/nvim`; se respeta
    fijados en `nvim-pack-lock.json` y `nvim-treesitter` instale los parsers.
 6. Corre un smoke final (bienvenida, plugins, mapas y parsers). No modifica
    `.bashrc`: si faltan directorios en `PATH`, imprime el `export PATH=...`.
+   Además, la config agrega `~/.local/bin` y `~/.npm-global/bin` al `PATH` de
+   nvim al arrancar (`core/env.lua`), así funciona aunque tmux/SSH traiga un
+   entorno viejo.
 
 ## Convivencia con una configuración existente
 

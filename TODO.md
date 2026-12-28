@@ -845,6 +845,15 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   registra lo nuevo; sin uv usa pip y registra bins/site-packages nuevos; con
   todo presente no ejecuta gestores; subcomando/completion `install` OK.
   Regresión A8.1 PASS (`sh /tmp/opencode/p81_test.sh`).
+- [x] A8.3 `core/env.lua`: agrega `~/.local/bin` y `~/.npm-global/bin` al
+  `PATH` de nvim al arrancar (antes de `core`, LSP y `packages`), sin duplicar,
+  para que el modal de faltantes y los LSP funcionen aunque el shell/tmux/SSH
+  traiga un `PATH` viejo; `install.sh` avisa que la config lo hace sola →
+  PASS 2026-12-26 (`sh /tmp/opencode/p83_test.sh`, exit 0, `RESULT=PASS`):
+  `PATH` mínimo queda `~/.local/bin:~/.npm-global/bin:...`; requerir dos veces
+  o con dirs ya presentes no duplica; con un solo dir agrega solo el faltante;
+  con binarios solo en dirs de usuario y `PATH` mínimo `issues()=0`;
+  `init.lua` requiere `core.env` antes que `core`. Regresiones A8.1/A8.2 PASS.
 
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados

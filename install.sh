@@ -1150,7 +1150,8 @@ path_notice() {
     *) NEED_PATH=1 ;;
   esac
   if [ "$NEED_PATH" -eq 1 ]; then
-    printf 'Para nuevas terminals, agregá a tu shell (no se modifica .bashrc):\n'
+    printf 'my-nvim agrega ~/.local/bin y ~/.npm-global/bin al PATH de nvim automáticamente.\n'
+    printf 'Para otros comandos en tu shell, agregá (no se modifica .bashrc):\n'
     printf '  export PATH="$HOME/.local/bin:$HOME/.npm-global/bin:$PATH"\n'
   fi
 }

@@ -1,3 +1,5 @@
+require("core.env")
+
 vim.g.mapleader = ","
 
 require("core")
