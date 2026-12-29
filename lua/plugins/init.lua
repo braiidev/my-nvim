@@ -8,5 +8,14 @@ vim.pack.add({
 
 require('fzf-lua').setup({})
 require('core.treesitter')
-require('blink.cmp').setup({ fuzzy = { implementation = 'lua' } })
+require('blink.cmp').setup({
+  fuzzy = { implementation = 'lua' },
+  keymap = {
+    preset = 'default',
+    ['<Space>'] = { 'select_and_accept', 'fallback' },
+    ['<Tab>'] = { 'select_next', 'snippet_forward', 'fallback' },
+    ['<S-Tab>'] = { 'select_prev', 'snippet_backward', 'fallback' },
+    ['<Esc>'] = { 'cancel', 'fallback' },
+  },
+})
 require('render-markdown').setup({ enabled = false, render_modes = { 'n', 'c', 't' } })

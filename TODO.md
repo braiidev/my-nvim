@@ -854,6 +854,13 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   o con dirs ya presentes no duplica; con un solo dir agrega solo el faltante;
   con binarios solo en dirs de usuario y `PATH` mínimo `issues()=0`;
   `init.lua` requiere `core.env` antes que `core`. Regresiones A8.1/A8.2 PASS.
+- [x] A8.4 atajos de completion de `blink.cmp` en `lua/plugins/init.lua`:
+  `<Space>`/`<C-y>` aceptan, `<Tab>`/`<S-Tab>` navegan (y siguen saltando
+  snippets), `<Up>`/`<Down>` navegan, `<Esc>`/`<C-e>` cierran el menú; sin
+  menú todo cae a su comportamiento nativo (espacio inserta, Esc a normal) →
+  PASS 2026-12-29 (`sh /tmp/opencode/p84_test.sh`, exit 0, `RESULT=PASS`):
+  mapeos insert de blink para Space, Tab, S-Tab, Esc, C-Y, C-E, Down y Up con
+  las acciones esperadas; en buffer sin menú, espacio inserta normalmente.
 
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados
