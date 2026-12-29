@@ -861,6 +861,12 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   PASS 2026-12-29 (`sh /tmp/opencode/p84_test.sh`, exit 0, `RESULT=PASS`):
   mapeos insert de blink para Space, Tab, S-Tab, Esc, C-Y, C-E, Down y Up con
   las acciones esperadas; en buffer sin menú, espacio inserta normalmente.
+- [x] A8.5 cambiar aceptar de `<Space>` a `<Enter>` en `blink.cmp`:
+  `<CR>` acepta con menú abierto y sin menú hace salto de línea nativo; el
+  espacio vuelve a insertar espacio siempre → PASS 2026-12-29
+  (`sh /tmp/opencode/p85_test.sh`, exit 0, `RESULT=PASS`): mapeo insert de
+  `<CR>` es `Select And Accept`, `<Space>` no tiene mapeo de aceptar, y sin
+  menú `<CR>` inserta salto de línea.
 
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados

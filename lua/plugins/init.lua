@@ -12,7 +12,7 @@ require('blink.cmp').setup({
   fuzzy = { implementation = 'lua' },
   keymap = {
     preset = 'default',
-    ['<Space>'] = { 'select_and_accept', 'fallback' },
+    ['<CR>'] = { 'select_and_accept', 'fallback' },
     ['<Tab>'] = { 'select_next', 'snippet_forward', 'fallback' },
     ['<S-Tab>'] = { 'select_prev', 'snippet_backward', 'fallback' },
     ['<Esc>'] = { 'cancel', 'fallback' },
