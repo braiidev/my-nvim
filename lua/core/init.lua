@@ -22,5 +22,6 @@ vim.api.nvim_create_autocmd("BufEnter", {
 })
 
 require 'core.keymap'
+require 'core.explorer'
 require 'core.welcome'
 require 'core.packages'

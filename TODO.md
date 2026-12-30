@@ -867,6 +867,20 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   (`sh /tmp/opencode/p85_test.sh`, exit 0, `RESULT=PASS`): mapeo insert de
   `<CR>` es `Select And Accept`, `<Space>` no tiene mapeo de aceptar, y sin
   menú `<CR>` inserta salto de línea.
+- [x] A9.1 `core/explorer.lua`: explorador sobre netrw en `filetype=netrw`:
+  `hjkl`/`-` navegan, `Enter`/`E` abren archivo (deja `,e` abierto), `p`
+  preview toggle, `q` cierra preview y luego explorador, `s`/`v` splits,
+  `H` oculta/muestra dotfiles (arranca ocultando), `Y` copia ruta absoluta,
+  `S` selecciona, `C` clona (o copia si hay `X` pendiente), `X` corta,
+  `V` mueve, `D` borra con `y/N` (recursivo solo en cwd; protege `.git` y
+  cwd), `R` renombra, `M` mkdir, `T` crea archivo, `<Esc>` cancela `X`,
+  `<C-l>` refresca; colisiones en lote con `[S]olo faltantes /
+  [O]verescribir / [C]ancelar` → PASS 2026-12-30
+  (`sh /tmp/opencode/p91_test.sh`, exit 0, `RESULT=PASS`): ocultos,
+  navegación, preview (y binario ignorado), `q` 2 niveles, splits, ruta,
+  selección/clon archivo y carpeta, `T`/`M`/`R` con reintento, `X+V`,
+  `X+Esc`, `X+C`, conflictos S/O/C, `D` con confirmación/recursivo/protección
+  `.git`/fuera de cwd y `<C-l>`.
 
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados

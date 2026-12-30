@@ -144,6 +144,14 @@ Atajos principales: `,ff` archivos, `,fg` buscar texto, `,e` explorador,
 `,h` ayuda de atajos, `,ld` definición, `,lx` diagnósticos, `,m` preview
 Markdown. El mapa completo está en `TODO.md` y en `:KeymapHelp`.
 
+Explorador (`,e`): `j/k` lista, `h/l` subir/entrar, `-` subir, `Enter`/`E`
+editar (sin cerrar el explorador), `p` preview toggle, `q` cerrar preview y
+luego explorador, `s/v` splits, `H` ocultos, `Y` copiar ruta absoluta,
+`S` seleccionar, `X` cortar, `V` mover pegado, `C` clonar/copiar pegado,
+`D` borrar con confirmación, `R` renombrar, `M` nueva carpeta, `T` nuevo
+archivo, `Esc` cancelar corte, `<C-l>` refrescar. El borrado recursivo solo
+se permite dentro del `cwd`; `.git` y el `cwd` están protegidos.
+
 ## Verificación manual
 
 ```sh
