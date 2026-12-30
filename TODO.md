@@ -901,6 +901,14 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   (descuenta statusline) para centrar vertical → PASS 2026-12-30
   (`sh /tmp/opencode/p93_test.sh`, exit 0, `RESULT=PASS`): 140x40 en dos
   columnas y 80x48 en una columna, alineaciones y centrado vertical.
+- [x] A10.2 tabs de buffers estilo VSCode (`core/tabline.lua` + `showtabline=2`):
+  un tab por buffer listado con nombre/`[+]`, activo resaltado, contador
+  `N buffers`, click activa y `×` cierra; `core/buffer.lua` cierra solo el
+  buffer objetivo conservando ventanas y otros buffers (modificado avisa;
+  `,bX`/force cierra; último buffer deja main vacío) → PASS 2026-12-30
+  (`sh /tmp/opencode/p94_test.sh`, exit 0, `RESULT=PASS`): tabline/contador,
+  click, `,bx` solo actual, modificado/forzado, `×` no actual, último buffer
+  y buffer en dos splits; regresiones p91/p92/p93 PASS.
 
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados

@@ -155,6 +155,13 @@ cursor), `q` cerrar preview y luego explorador, `s/v` splits, `H` ocultos,
 archivo, `Esc` cancelar corte, `<C-l>` refrescar. El borrado recursivo solo
 se permite dentro del `cwd`; `.git` y el `cwd` están protegidos.
 
+Tabs de buffers (barra superior): cada buffer listado aparece con su nombre y
+`[+]` si está modificado, el activo resaltado y el contador de buffers a la
+derecha. Click izquierdo activa el tab; click en `×` cierra solo ese buffer.
+`,bn` siguiente buffer, `,bb` anterior, `,bx` cierra el actual (avisa si hay
+cambios sin guardar), `,bX` fuerza el cierre solo de ese buffer y `,bl` lista
+los buffers.
+
 ## Verificación manual
 
 ```sh

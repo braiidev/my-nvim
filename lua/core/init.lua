@@ -12,6 +12,10 @@ opt.laststatus = 3
 opt.statusline = "%{%v:lua.require('core.statusline').draw()%}"
 require('core.statusline').refresh()
 
+require('core.tabline')
+opt.showtabline = 2
+opt.tabline = "%{%v:lua.require('core.tabline').draw()%}"
+
 -- `nvim <carpeta>` abre el mismo layout que `,e`: explorador netrw 25% + main vacío.
 local opening_dir = false
 vim.api.nvim_create_autocmd("BufEnter", {
