@@ -895,6 +895,12 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   `j/k` dinámico sin robar foco, binario ignorado, `CursorMoved`, toggle y
   restauración de main; regresión A9.1/A9.2 (`sh /tmp/opencode/p91_test.sh`,
   exit 0, `RESULT=PASS`).
+- [x] A10.1 welcome alineado en bloque: filas de items a un mismo margen,
+  claves/descripciones/títulos por columna, header y footer centrados sobre
+  el bloque, dos columnas si entran y fallback a una; alto real de ventana
+  (descuenta statusline) para centrar vertical → PASS 2026-12-30
+  (`sh /tmp/opencode/p93_test.sh`, exit 0, `RESULT=PASS`): 140x40 en dos
+  columnas y 80x48 en una columna, alineaciones y centrado vertical.
 
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados

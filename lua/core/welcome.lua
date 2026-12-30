@@ -137,14 +137,16 @@ local function build()
       local pad = left_w - line_width(l) + gap
       cells[#cells + 1] = { text = string.rep(' ', pad), hl = '' }
       for _, c in ipairs(r) do cells[#cells + 1] = c end
-      rows[#rows + 1] = cells
+      rows[#rows + 1] = { cells = cells, center = false }
     end
   else
-    rows = join_blocks(blocks)
+    for _, r in ipairs(join_blocks(blocks)) do
+      rows[#rows + 1] = { cells = r, center = false }
+    end
   end
 
   local block_w = 0
-  for _, row in ipairs(rows) do block_w = math.max(block_w, line_width(row)) end
+  for _, row in ipairs(rows) do block_w = math.max(block_w, line_width(row.cells)) end
 
   local v = vim.version()
   local update = require('core.update')
@@ -155,23 +157,28 @@ local function build()
   local head = git_head()
 
   local header = {
-    { { text = 'my-nvim', hl = 'MyNvimWelcomeTitle' } },
-    { { text = string.format('Neovim %d.%d.%d  ·  config %s  ·  ', v.major, v.minor, v.patch, head), hl = 'MyNvimWelcomeMuted' },
-      { text = upd_text, hl = avail > 0 and 'MyNvimWelcomeBadge' or 'MyNvimWelcomeMuted' } },
+    { cells = { { text = 'my-nvim', hl = 'MyNvimWelcomeTitle' } }, center = true },
+    { cells = {
+        { text = string.format('Neovim %d.%d.%d  ·  config %s  ·  ', v.major, v.minor, v.patch, head), hl = 'MyNvimWelcomeMuted' },
+        { text = upd_text, hl = avail > 0 and 'MyNvimWelcomeBadge' or 'MyNvimWelcomeMuted' },
+      }, center = true },
   }
   local footer = {
-    { { text = ':MyNvim welcome off  para ocultar esta pantalla', hl = 'MyNvimWelcomeMuted' } },
+    { cells = { { text = ':MyNvim welcome off  para ocultar esta pantalla', hl = 'MyNvimWelcomeMuted' } }, center = true },
   }
 
   local all = {}
   for _, h in ipairs(header) do all[#all + 1] = h end
-  all[#all + 1] = { { text = '', hl = '' } }
+  all[#all + 1] = { cells = { { text = '', hl = '' } }, center = false }
   for _, r in ipairs(rows) do all[#all + 1] = r end
-  all[#all + 1] = { { text = '', hl = '' } }
+  all[#all + 1] = { cells = { { text = '', hl = '' } }, center = false }
   for _, f in ipairs(footer) do all[#all + 1] = f end
 
   local columnas = vim.o.columns
-  local filas = vim.o.lines - vim.o.cmdheight
+  local filas = vim.api.nvim_win_get_height(0)
+  if filas <= 0 then
+    filas = vim.o.lines - vim.o.cmdheight - 1
+  end
   local izquierda = math.max(0, math.floor((columnas - block_w) / 2))
   local arriba = math.max(0, math.floor((filas - #all) / 2))
 
@@ -179,15 +186,12 @@ local function build()
   for _ = 1, arriba do lines[#lines + 1] = '' end
   local margin = string.rep(' ', izquierda)
   for i, row in ipairs(all) do
-    local text = margin
-    local byte_col = #margin
-    local row_w = line_width(row)
-    local extra = math.max(0, math.floor((block_w - row_w) / 2))
-    if extra > 0 then
-      text = text .. string.rep(' ', extra)
-      byte_col = byte_col + extra
-    end
-    for _, c in ipairs(row) do
+    local cells = row.cells
+    local row_w = line_width(cells)
+    local extra = row.center and math.max(0, math.floor((block_w - row_w) / 2)) or 0
+    local text = margin .. string.rep(' ', extra)
+    local byte_col = #text
+    for _, c in ipairs(cells) do
       if c.hl ~= '' and c.text ~= '' then
         hls[#hls + 1] = { arriba + i - 1, byte_col, byte_col + #c.text, c.hl }
       end
