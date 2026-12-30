@@ -14,7 +14,7 @@ M.show_hidden = false
 local selected = {}     -- [win] = { [abs_path] = true }
 local pending = {}      -- [win] = { items = { abs_path, ... } }
 local last_dir = {}     -- [win] = último dir mostrado
-local preview = {}      -- [win] = ventana preview
+local preview = {}      -- [win] = { win, buf, view, pbuf } (reemplaza la ventana principal)
 
 local function notify(msg, level)
   vim.notify(msg, level or vim.log.levels.INFO, { title = 'Explorador' })
@@ -200,18 +200,52 @@ local function render(win)
 end
 
 local function preview_window(win)
-  local pv = preview[win]
-  if pv and vim.api.nvim_win_is_valid(pv) and vim.wo[pv].previewwindow then
-    return pv
+  local st = preview[win]
+  if st and vim.api.nvim_win_is_valid(st.win) and vim.wo[st.win].previewwindow then
+    return st
   end
   preview[win] = nil
   return nil
 end
 
+local function load_preview_buf(path)
+  local b = vim.fn.bufadd(path)
+  vim.fn.bufload(b)
+  return b
+end
+
+local function drop_buf(b, keep)
+  if not b or b == keep or not vim.api.nvim_buf_is_valid(b) then
+    return
+  end
+  for _, w in ipairs(vim.api.nvim_list_wins()) do
+    if vim.api.nvim_win_get_buf(w) == b then
+      return
+    end
+  end
+  pcall(vim.api.nvim_buf_delete, b, { force = true })
+end
+
 local function close_preview(win)
-  local pv = preview_window(win)
-  if pv then
-    pcall(vim.api.nvim_win_close, pv, true)
+  local st = preview_window(win)
+  if st then
+    local pv = st.win
+    if vim.api.nvim_win_is_valid(pv) then
+      if st.buf and vim.api.nvim_buf_is_valid(st.buf) then
+        pcall(vim.api.nvim_win_set_buf, pv, st.buf)
+        if st.view then
+          pcall(vim.api.nvim_win_call, pv, function()
+            vim.fn.winrestview(st.view)
+          end)
+        end
+        pcall(function()
+          vim.wo[pv].previewwindow = false
+        end)
+      else
+        pcall(vim.api.nvim_win_close, pv, true)
+      end
+    end
+    drop_buf(st.pbuf, st.buf)
   end
   preview[win] = nil
 end
@@ -296,6 +330,9 @@ local function install_maps(win)
     if not it then
       return
     end
+    if preview_window(w) then
+      close_preview(w)
+    end
     if it.special == 'parent' then
       navigate(it.path)
       return
@@ -333,20 +370,20 @@ local function install_maps(win)
       notify('Preview: solo archivos', vim.log.levels.WARN)
       return
     end
-    local pv = preview_window(w)
-    if pv then
-      local pbuf = vim.api.nvim_win_get_buf(pv)
+    local st = preview_window(w)
+    if st then
+      local pbuf = vim.api.nvim_win_get_buf(st.win)
       if vim.api.nvim_buf_get_name(pbuf) == it.path then
         close_preview(w)
         return
       end
     end
-    local st = uv.fs_stat(it.path)
-    if not st or st.type ~= 'file' then
+    local fs = uv.fs_stat(it.path)
+    if not fs or fs.type ~= 'file' then
       notify('Preview: no es un archivo regular', vim.log.levels.WARN)
       return
     end
-    if st.size > 1024 * 1024 then
+    if fs.size > 1024 * 1024 then
       notify('Preview: archivo demasiado grande (>1 MB)', vim.log.levels.WARN)
       return
     end
@@ -362,31 +399,40 @@ local function install_maps(win)
       return
     end
 
-    if pv then
-      local ok, err = pcall(vim.api.nvim_win_call, pv, function()
-        vim.cmd('silent edit ' .. vim.fn.fnameescape(it.path))
-      end)
-      if not ok then
-        notify('Preview falló: ' .. tostring(err), vim.log.levels.ERROR)
-        return
-      end
-      vim.wo[pv].previewwindow = true
+    local pbuf = load_preview_buf(it.path)
+    if st then
+      local old = st.pbuf
+      pcall(vim.api.nvim_win_set_buf, st.win, pbuf)
+      st.pbuf = pbuf
+      drop_buf(old, st.buf)
     else
-      local main = find_main_win(w) or w
-      local ok, err = pcall(vim.api.nvim_win_call, main, function()
-        vim.cmd('vertical pedit ' .. vim.fn.fnameescape(it.path))
-      end)
-      if not ok then
-        notify('Preview falló: ' .. tostring(err), vim.log.levels.ERROR)
-        return
-      end
-      local tab = vim.api.nvim_win_get_tabpage(w)
-      for _, pw in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
-        if vim.wo[pw].previewwindow then
-          pv = pw
+      local main = find_main_win(w)
+      if main then
+        local main_buf = vim.api.nvim_win_get_buf(main)
+        local view = vim.api.nvim_win_call(main, function()
+          return vim.fn.winsaveview()
+        end)
+        local ok, err = pcall(vim.api.nvim_win_set_buf, main, pbuf)
+        if not ok then
+          notify('Preview falló: ' .. tostring(err), vim.log.levels.ERROR)
+          return
         end
+        vim.wo[main].previewwindow = true
+        preview[w] = { win = main, buf = main_buf, view = view, pbuf = pbuf }
+      else
+        local old_width = vim.api.nvim_win_get_width(w)
+        vim.cmd('rightbelow vsplit')
+        local pv = vim.api.nvim_get_current_win()
+        local ok, err = pcall(vim.api.nvim_win_set_buf, pv, pbuf)
+        if not ok then
+          pcall(vim.api.nvim_win_close, pv, true)
+          notify('Preview falló: ' .. tostring(err), vim.log.levels.ERROR)
+          return
+        end
+        vim.wo[pv].previewwindow = true
+        pcall(vim.api.nvim_win_set_width, w, old_width)
+        preview[w] = { win = pv, pbuf = pbuf }
       end
-      preview[w] = pv
     end
     vim.api.nvim_set_current_win(w)
   end
@@ -397,6 +443,9 @@ local function install_maps(win)
     if not it or it.is_dir then
       notify('Split: solo archivos', vim.log.levels.WARN)
       return
+    end
+    if preview_window(w) then
+      close_preview(w)
     end
     local main = find_main_win(w) or w
     local cmd = (vertical and 'vertical ' or '') .. 'split ' .. vim.fn.fnameescape(it.path)

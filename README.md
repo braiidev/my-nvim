@@ -145,7 +145,8 @@ Atajos principales: `,ff` archivos, `,fg` buscar texto, `,e` explorador,
 Markdown. El mapa completo está en `TODO.md` y en `:KeymapHelp`.
 
 Explorador (`,e`): `j/k` lista, `h/l` subir/entrar, `-` subir, `Enter`/`E`
-editar (sin cerrar el explorador), `p` preview toggle, `q` cerrar preview y
+editar (sin cerrar el explorador), `p` preview toggle (reemplaza la ventana
+principal conservando el ancho del explorador), `q` cerrar preview y
 luego explorador, `s/v` splits, `H` ocultos, `Y` copiar ruta absoluta,
 `S` seleccionar, `X` cortar, `V` mover pegado, `C` clonar/copiar pegado,
 `D` borrar con confirmación, `R` renombrar, `M` nueva carpeta, `T` nuevo

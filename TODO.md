@@ -881,6 +881,12 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   selección/clon archivo y carpeta, `T`/`M`/`R` con reintento, `X+V`,
   `X+Esc`, `X+C`, conflictos S/O/C, `D` con confirmación/recursivo/protección
   `.git`/fuera de cwd y `<C-l>`.
+- [x] A9.2 preview del explorador ocupa el área de la ventana principal
+  (reemplaza su buffer con `previewwindow`), conserva el ancho del explorador
+  (`25Lexplore`) y restaura main al cerrar con `p`/`q`/`Enter`/`E`/`s`/`v` →
+  PASS 2026-12-30 (`sh /tmp/opencode/p91_test.sh`, exit 0, `RESULT=PASS`):
+  preview ≥70% del ancho, explorador sin cambiar ancho, `Enter` con preview
+  activo cierra preview y abre archivo en main sin cerrar el explorador.
 
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados
