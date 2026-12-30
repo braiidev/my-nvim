@@ -887,6 +887,14 @@ Plan aprobado 2026-12-25. Repo público `braiidev/my-nvim`, rama `main`
   PASS 2026-12-30 (`sh /tmp/opencode/p91_test.sh`, exit 0, `RESULT=PASS`):
   preview ≥70% del ancho, explorador sin cambiar ancho, `Enter` con preview
   activo cierra preview y abre archivo en main sin cerrar el explorador.
+- [x] A9.3 `nvim <carpeta>` abre igual que `,e` (explorador 25% + main vacío);
+  preview dinámico al mover cursor `j/k`/`CursorMoved` (binario/>1MB conserva
+  el anterior), `p` on/off y foco siempre en el explorador; sin main, split
+  explorador 25% + preview 75% → PASS 2026-12-30 (`sh /tmp/opencode/p92_test.sh`,
+  exit 0, `RESULT=PASS`): layout `nvim <folder>`, anchos 25/75, preview ≥70%,
+  `j/k` dinámico sin robar foco, binario ignorado, `CursorMoved`, toggle y
+  restauración de main; regresión A9.1/A9.2 (`sh /tmp/opencode/p91_test.sh`,
+  exit 0, `RESULT=PASS`).
 
 ### Fuera de esta vuelta (decidido)
 - **IA: gate explícito.** Recién cuando P0–P4 estén funcionando y verificados

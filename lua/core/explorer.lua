@@ -263,6 +263,98 @@ local function find_main_win(win)
   return nil
 end
 
+local function check_preview_file(it)
+  if not it or it.is_dir then
+    return nil, 'Preview: solo archivos'
+  end
+  local fs = uv.fs_stat(it.path)
+  if not fs or fs.type ~= 'file' then
+    return nil, 'Preview: no es un archivo regular'
+  end
+  if fs.size > 1024 * 1024 then
+    return nil, 'Preview: archivo demasiado grande (>1 MB)'
+  end
+  local fd = uv.fs_open(it.path, 'r', 438)
+  if not fd then
+    return nil, 'Preview: no se pudo leer ' .. it.name
+  end
+  local chunk = uv.fs_read(fd, 8192, 0) or ''
+  uv.fs_close(fd)
+  if chunk:find('\0', 1, true) then
+    return nil, 'Preview: archivo binario'
+  end
+  return true
+end
+
+local function preview_show(w, it)
+  if not it then
+    return false, 'Preview: solo archivos'
+  end
+  local st = preview_window(w)
+  if st and st.path == it.path then
+    return true
+  end
+  local ok, err = check_preview_file(it)
+  if not ok then
+    return false, err
+  end
+  local pbuf = load_preview_buf(it.path)
+  if st then
+    local old = st.pbuf
+    pcall(vim.api.nvim_win_set_buf, st.win, pbuf)
+    st.pbuf = pbuf
+    st.path = it.path
+    drop_buf(old, st.buf)
+  else
+    local main = find_main_win(w)
+    if main then
+      local main_buf = vim.api.nvim_win_get_buf(main)
+      local view = vim.api.nvim_win_call(main, function()
+        return vim.fn.winsaveview()
+      end)
+      local set_ok, set_err = pcall(vim.api.nvim_win_set_buf, main, pbuf)
+      if not set_ok then
+        drop_buf(pbuf, main_buf)
+        return false, 'Preview falló: ' .. tostring(set_err)
+      end
+      vim.wo[main].previewwindow = true
+      preview[w] = { win = main, buf = main_buf, view = view, pbuf = pbuf, path = it.path }
+    else
+      local old_width = vim.api.nvim_win_get_width(w)
+      vim.cmd('rightbelow vsplit')
+      local pv = vim.api.nvim_get_current_win()
+      local set_ok, set_err = pcall(vim.api.nvim_win_set_buf, pv, pbuf)
+      if not set_ok then
+        pcall(vim.api.nvim_win_close, pv, true)
+        drop_buf(pbuf, nil)
+        return false, 'Preview falló: ' .. tostring(set_err)
+      end
+      vim.wo[pv].previewwindow = true
+      local target = math.max(1, math.floor(vim.o.columns * 25 / 100))
+      if old_width < target then
+        target = old_width
+      end
+      pcall(vim.api.nvim_win_set_width, w, target)
+      preview[w] = { win = pv, pbuf = pbuf, path = it.path }
+    end
+  end
+  if vim.api.nvim_get_current_win() ~= w and vim.api.nvim_win_is_valid(w) then
+    vim.api.nvim_set_current_win(w)
+  end
+  return true
+end
+
+local function refresh_preview_cursor(w)
+  if not preview_window(w) then
+    return
+  end
+  local it = normal_item(w)
+  if not it or it.is_dir then
+    return
+  end
+  preview_show(w, it)
+end
+
 local function install_maps(win)
   local buf = vim.api.nvim_win_get_buf(win)
   if vim.bo[buf].filetype ~= 'netrw' then
@@ -365,76 +457,18 @@ local function install_maps(win)
 
   local function toggle_preview()
     local w = vim.api.nvim_get_current_win()
+    if preview_window(w) then
+      close_preview(w)
+      if vim.api.nvim_win_is_valid(w) then
+        vim.api.nvim_set_current_win(w)
+      end
+      return
+    end
     local it = normal_item(w)
-    if not it or it.is_dir then
-      notify('Preview: solo archivos', vim.log.levels.WARN)
-      return
+    local ok, err = preview_show(w, it)
+    if not ok then
+      notify(err, vim.log.levels.WARN)
     end
-    local st = preview_window(w)
-    if st then
-      local pbuf = vim.api.nvim_win_get_buf(st.win)
-      if vim.api.nvim_buf_get_name(pbuf) == it.path then
-        close_preview(w)
-        return
-      end
-    end
-    local fs = uv.fs_stat(it.path)
-    if not fs or fs.type ~= 'file' then
-      notify('Preview: no es un archivo regular', vim.log.levels.WARN)
-      return
-    end
-    if fs.size > 1024 * 1024 then
-      notify('Preview: archivo demasiado grande (>1 MB)', vim.log.levels.WARN)
-      return
-    end
-    local fd = uv.fs_open(it.path, 'r', 438)
-    if not fd then
-      notify('Preview: no se pudo leer ' .. it.name, vim.log.levels.WARN)
-      return
-    end
-    local chunk = uv.fs_read(fd, 8192, 0) or ''
-    uv.fs_close(fd)
-    if chunk:find('\0', 1, true) then
-      notify('Preview: archivo binario', vim.log.levels.WARN)
-      return
-    end
-
-    local pbuf = load_preview_buf(it.path)
-    if st then
-      local old = st.pbuf
-      pcall(vim.api.nvim_win_set_buf, st.win, pbuf)
-      st.pbuf = pbuf
-      drop_buf(old, st.buf)
-    else
-      local main = find_main_win(w)
-      if main then
-        local main_buf = vim.api.nvim_win_get_buf(main)
-        local view = vim.api.nvim_win_call(main, function()
-          return vim.fn.winsaveview()
-        end)
-        local ok, err = pcall(vim.api.nvim_win_set_buf, main, pbuf)
-        if not ok then
-          notify('Preview falló: ' .. tostring(err), vim.log.levels.ERROR)
-          return
-        end
-        vim.wo[main].previewwindow = true
-        preview[w] = { win = main, buf = main_buf, view = view, pbuf = pbuf }
-      else
-        local old_width = vim.api.nvim_win_get_width(w)
-        vim.cmd('rightbelow vsplit')
-        local pv = vim.api.nvim_get_current_win()
-        local ok, err = pcall(vim.api.nvim_win_set_buf, pv, pbuf)
-        if not ok then
-          pcall(vim.api.nvim_win_close, pv, true)
-          notify('Preview falló: ' .. tostring(err), vim.log.levels.ERROR)
-          return
-        end
-        vim.wo[pv].previewwindow = true
-        pcall(vim.api.nvim_win_set_width, w, old_width)
-        preview[w] = { win = pv, pbuf = pbuf }
-      end
-    end
-    vim.api.nvim_set_current_win(w)
   end
 
   local function open_split(vertical)
@@ -995,6 +1029,17 @@ local function install_maps(win)
     refresh()
   end
 
+  local function move_vertical(key)
+    local w = vim.api.nvim_get_current_win()
+    local count = vim.v.count1
+    vim.cmd('normal! ' .. count .. key)
+    if vim.api.nvim_win_is_valid(w) and preview_window(w) then
+      refresh_preview_cursor(w)
+    end
+  end
+
+  map('j', function() move_vertical('j') end)
+  map('k', function() move_vertical('k') end)
   map('h', function() go_up() end)
   map('-', function() go_up() end)
   map('l', function() go_into() end)
@@ -1041,6 +1086,30 @@ vim.api.nvim_create_autocmd('FileType', {
       end
       install_maps(win)
       render(win)
+    end)
+  end,
+})
+
+vim.api.nvim_create_autocmd('CursorMoved', {
+  callback = function()
+    if vim.bo.filetype ~= 'netrw' then
+      return
+    end
+    local w = vim.api.nvim_get_current_win()
+    if not preview[w] then
+      return
+    end
+    vim.schedule(function()
+      if not vim.api.nvim_win_is_valid(w) then
+        return
+      end
+      if vim.api.nvim_get_current_win() ~= w then
+        return
+      end
+      if vim.bo[vim.api.nvim_win_get_buf(w)].filetype ~= 'netrw' then
+        return
+      end
+      refresh_preview_cursor(w)
     end)
   end,
 })

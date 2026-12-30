@@ -12,11 +12,36 @@ opt.laststatus = 3
 opt.statusline = "%{%v:lua.require('core.statusline').draw()%}"
 require('core.statusline').refresh()
 
--- `nvim <carpeta>` aterriza en el explorador nativo (netrw), no en un buffer vacío.
+-- `nvim <carpeta>` abre el mismo layout que `,e`: explorador netrw 25% + main vacío.
+local opening_dir = false
 vim.api.nvim_create_autocmd("BufEnter", {
   callback = function()
-    if vim.bo.filetype ~= "netrw" and vim.fn.isdirectory(vim.fn.expand("%:p")) == 1 then
-      vim.cmd("Explore")
+    if opening_dir then
+      return
+    end
+    local path = vim.fn.expand("%:p")
+    if path == "" or vim.bo.filetype == "netrw" or vim.fn.isdirectory(path) ~= 1 then
+      return
+    end
+    opening_dir = true
+    local ok, err = pcall(function()
+      local w = vim.api.nvim_get_current_win()
+      vim.cmd("silent Explore " .. vim.fn.fnameescape(path))
+      local wins = vim.api.nvim_tabpage_list_wins(vim.api.nvim_win_get_tabpage(w))
+      if #wins ~= 1 then
+        return
+      end
+      vim.cmd("rightbelow vsplit")
+      vim.cmd("enew")
+      local main = vim.api.nvim_get_current_win()
+      if main ~= w then
+        pcall(vim.api.nvim_win_set_width, w, math.max(1, math.floor(vim.o.columns * 25 / 100)))
+        vim.api.nvim_set_current_win(w)
+      end
+    end)
+    opening_dir = false
+    if not ok then
+      vim.notify("No se pudo abrir carpeta: " .. tostring(err), vim.log.levels.ERROR)
     end
   end,
 })
